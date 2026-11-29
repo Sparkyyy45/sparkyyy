@@ -9,7 +9,7 @@ const cspDirectives = [
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com https://odml.pa.googleapis.com",
+  "connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
