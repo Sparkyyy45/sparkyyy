@@ -6,9 +6,13 @@ import {
   rateLimitResponse,
   requireSessionIfConfigured,
   sanitizeText,
+  verifyCsrf,
 } from '@/lib/security';
 
 export async function POST(req: NextRequest) {
+  const csrf = verifyCsrf(req);
+  if (!csrf.valid) return csrf.response;
+
   const session = await requireSessionIfConfigured(req);
   if (!session.allowed) return session.response;
 

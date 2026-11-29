@@ -1,3 +1,5 @@
+import { csrfHeaders } from '@/lib/csrf-client';
+
 export interface ContextualNudge {
   directive: string;
   suggestedWords: string;
@@ -110,7 +112,7 @@ export async function fetchLiveAiNudge(
     const res = await fetch('/api/live-nudge', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await csrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         topic: topicPrompt,
         spoken_text: spokenText,

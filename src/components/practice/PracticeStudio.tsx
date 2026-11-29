@@ -14,7 +14,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import type { LiveSessionOutput } from './LiveSessionCockpit';
+import type { ChallengeMode, LiveSessionOutput } from './LiveSessionCockpit';
 import type { PracticeAnalysisResult } from './PracticeReportView';
 
 const SetupCalibrationModal = dynamic(() => import('./SetupCalibrationModal'), { ssr: false });
@@ -44,6 +44,7 @@ import {
   TRACK_OPTIONS,
 } from '@/lib/sparkyyy-data';
 import { SUPPORTED_LANGUAGES } from '@/lib/languages';
+import { csrfHeaders } from '@/lib/csrf-client';
 import type { DrillRecord, VocabItem } from '@/lib/appwrite/server';
 
 interface PracticeStudioProps {
@@ -89,6 +90,7 @@ export default function PracticeStudio({
   const [expandedFramework, setExpandedFramework] = useState<'STAR' | 'PREP' | 'PPF' | null>('STAR');
   const [selectedFramework, setSelectedFramework] = useState<'STAR' | 'PREP' | 'PPF'>('STAR');
   const [showHint, setShowHint] = useState(false);
+  const [challengeMode, setChallengeMode] = useState<ChallengeMode>('solo');
   const [durationSec, setDurationSec] = useState<number>(60);
   const [lang, setLang] = useState('en-IN');
 
@@ -236,6 +238,7 @@ export default function PracticeStudio({
         articulation_score?: number;
         persuasion_score?: number;
         relevance_score?: number;
+        adaptability_score?: number | null;
         off_topic?: boolean;
         verdict_headline?: string;
         score_reasons?: {
@@ -243,6 +246,7 @@ export default function PracticeStudio({
           articulation?: string;
           persuasion?: string;
           relevance?: string;
+          adaptability?: string;
         };
         filler_words?: string[];
         sparkyyy_note?: string;
@@ -270,10 +274,16 @@ export default function PracticeStudio({
         if (output.avgEyeContactPct !== null) fd.append('eyeContactPct', String(output.avgEyeContactPct));
         if (output.avgPosturePct !== null) fd.append('posturePct', String(output.avgPosturePct));
         if (output.avgVolumeDb !== null) fd.append('volumeDb', String(output.avgVolumeDb));
+        if (output.followUpExchange) {
+          fd.append('followUpQuestion', output.followUpExchange.question);
+          fd.append('quotedClaim', output.followUpExchange.quotedClaim);
+          fd.append('defenseTranscript', output.followUpExchange.defenseTranscript);
+        }
 
         const res = await fetch('/api/analyze', {
           method: 'POST',
           credentials: 'same-origin',
+          headers: await csrfHeaders(),
           body: fd,
         });
 
@@ -384,6 +394,11 @@ export default function PracticeStudio({
       fillerWords,
       persuasionScore,
       relevanceScore,
+      adaptabilityScore:
+        aiAnalyzed && typeof aiFeedback?.adaptability_score === 'number'
+          ? aiFeedback.adaptability_score
+          : null,
+      followUpExchange: output.followUpExchange || null,
       offTopic,
       verdictHeadline: aiFeedback?.verdict_headline || null,
       scoreReasons: aiFeedback?.score_reasons || null,
@@ -419,6 +434,7 @@ export default function PracticeStudio({
         stageMode={userStage}
         userProblems={userProblems}
         allowServerGroq={hasUserGroqKey || hasServerGroqKey}
+        challengeMode={challengeMode}
         onFinishSession={handleLiveSessionFinish}
       />
     );
@@ -740,6 +756,42 @@ export default function PracticeStudio({
                 {effectiveHint}
               </p>
             )}
+          </div>
+
+          {/* Opt-In Follow-Up Challenge Mode Selector (default: Solo Flow — no unwanted interruptions) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl bg-[#fafaf8] border border-[#11111108] px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-[12px] font-semibold text-[#111111]">Sparkyyy Follow-ups</p>
+              <p className="text-[11.5px] text-[#6f6f6f]">
+                {challengeMode === 'solo'
+                  ? 'Zero interruptions — calm solo speaking.'
+                  : challengeMode === 'after_round'
+                  ? 'Sparkyyy asks 1 relevant follow-up on what you said after you finish.'
+                  : 'Sparkyyy chimes in mid-pause with a sharp follow-up question.'}
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#1111110d] shrink-0 self-start sm:self-center">
+              {(
+                [
+                  { id: 'solo', label: 'Solo Flow' },
+                  { id: 'after_round', label: 'After-Round Q' },
+                  { id: 'live_interrupt', label: 'Live Challenge' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setChallengeMode(opt.id)}
+                  className={`px-2.5 sm:px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    challengeMode === opt.id
+                      ? 'bg-[#111111] text-white'
+                      : 'text-[#6f6f6f] hover:text-[#111111]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Single Primary CTA + Shuffle */}

@@ -391,6 +391,42 @@ export default function DashboardWorkspace() {
   const savedVocabIds = useMemo(() => new Set(user.vocabBank.map((v) => v.id)), [user.vocabBank]);
   const userByokActive = hasUserGroqKey;
 
+  const { dayStreak, avgScore } = useMemo(() => {
+    const scored = user.recentDrills
+      .map((d) => d.confidenceScore)
+      .filter((s): s is number => typeof s === 'number');
+    const avg = scored.length > 0 ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null;
+
+    if (user.recentDrills.length === 0) {
+      return { dayStreak: 0, avgScore: avg };
+    }
+
+    const toLocalKey = (date: Date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+    const daySet = new Set(
+      user.recentDrills
+        .map((d) => {
+          const parsed = new Date(d.createdAt);
+          return Number.isNaN(parsed.getTime()) ? '' : toLocalKey(parsed);
+        })
+        .filter(Boolean)
+    );
+
+    const cursor = new Date();
+    if (!daySet.has(toLocalKey(cursor))) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    let streak = 0;
+    while (daySet.has(toLocalKey(cursor))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    return { dayStreak: streak, avgScore: avg };
+  }, [user.recentDrills]);
+
   const navTabs: { key: TabKey; label: string }[] = [
     { key: 'practice', label: 'Practice' },
     { key: 'vocab', label: 'Vocab Bank' },
@@ -558,10 +594,20 @@ export default function DashboardWorkspace() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-5 text-[13px] text-[#6f6f6f] shrink-0">
+          <div className="flex flex-wrap items-center gap-3.5 sm:gap-5 text-[13px] text-[#6f6f6f] shrink-0">
+            {dayStreak > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-[#fce6d4] text-[#c2410c] font-semibold text-[12px]">
+                {dayStreak}d streak
+              </span>
+            )}
             <span>
               <strong className="text-[#111111] font-semibold">{user.recentDrills.length}</strong> drills
             </span>
+            {avgScore !== null && (
+              <span>
+                <strong className="text-[#2563eb] font-semibold">{avgScore}</strong> avg score
+              </span>
+            )}
             <span>
               <strong className="text-[#111111] font-semibold">{user.vocabBank.length}</strong> saved vocab
             </span>
@@ -799,7 +845,21 @@ export default function DashboardWorkspace() {
                 </div>
               </div>
               <p className="text-[13px] text-[#6f6f6f] leading-relaxed">
-                Paste your own free Groq key (gsk_...) to power Whisper Large v3 Turbo transcription and GPT OSS 120B AI coaching. Encrypted in an HttpOnly server session cookie — never stored in browser storage or exposed in headers.
+                Paste your own free Groq key (gsk_...) to power Whisper Large v3 Turbo transcription and GPT OSS 120B AI coaching. Encrypted in an HttpOnly server session cookie — never stored in browser storage or exposed in headers.{' '}
+                <a
+                  href="https://console.groq.com/keys"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#2563eb] font-medium hover:underline"
+                >
+                  Get a free key in ~60s →
+                </a>
+              </p>
+              <p className="text-[11.5px] text-[#9a9a9a]">
+                Camera stays 100% browser-local; audio is transcribed by Groq and not archived by Sparkyyy.{' '}
+                <Link href="/privacy" className="text-[#2563eb] hover:underline">
+                  Privacy Policy
+                </Link>
               </p>
               <input
                 type="password"
@@ -884,8 +944,19 @@ export default function DashboardWorkspace() {
             </div>
 
             <p className="text-[13px] text-[#6f6f6f] leading-relaxed">
-              Add your personal Groq key (`gsk_...`) to analyze drills with Whisper Large v3 Turbo &amp; GPT OSS 120B using your own quota.
-              {hasServerGroqKey && !userByokActive ? ' Server default key is currently active as fallback.' : ''}
+              Add your personal Groq key (<code>gsk_...</code>) to analyze drills with Whisper Large v3 Turbo &amp; GPT OSS 120B using your own quota.
+              {hasServerGroqKey && !userByokActive ? ' Server default key is currently active as fallback.' : ''}{' '}
+              <a
+                href="https://console.groq.com/keys"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#2563eb] font-medium hover:underline"
+              >
+                Create free key →
+              </a>
+            </p>
+            <p className="text-[11.5px] text-[#9a9a9a]">
+              Video stays 100% browser-local. Audio is processed via Groq Whisper and never saved on Sparkyyy servers.
             </p>
 
             <input

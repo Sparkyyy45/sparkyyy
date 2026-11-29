@@ -1673,6 +1673,16 @@ export default function HomePage() {
                       </Link>
                     </li>
                     <li>
+                      <Link href="/privacy" className="hover:text-[#111111]">
+                        Privacy Policy
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/terms" className="hover:text-[#111111]">
+                        Terms of Service
+                      </Link>
+                    </li>
+                    <li>
                       <a href="mailto:hello@sparkyyy.app" className="hover:text-[#111111]">
                         hello@sparkyyy.app
                       </a>

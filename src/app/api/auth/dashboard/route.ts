@@ -70,6 +70,28 @@ function sanitizeDrillsList(items: unknown[]): DrillRecord[] {
   });
 }
 
+function fitPrefsToLimit(prefs: SparkyyyPrefs, maxBytes = 60_000): SparkyyyPrefs {
+  const next: SparkyyyPrefs = {
+    ...prefs,
+    vocab_bank: Array.isArray(prefs.vocab_bank) ? [...prefs.vocab_bank] : undefined,
+    recent_drills: Array.isArray(prefs.recent_drills) ? [...prefs.recent_drills] : undefined,
+    saved_recs: Array.isArray(prefs.saved_recs) ? [...prefs.saved_recs] : undefined,
+  };
+
+  while (Buffer.byteLength(JSON.stringify(next), 'utf8') > maxBytes) {
+    if (next.recent_drills && next.recent_drills.length > 5) {
+      next.recent_drills.pop();
+    } else if (next.vocab_bank && next.vocab_bank.length > 10) {
+      next.vocab_bank.pop();
+    } else if (next.saved_recs && next.saved_recs.length > 10) {
+      next.saved_recs.pop();
+    } else {
+      break;
+    }
+  }
+  return next;
+}
+
 export async function POST(req: NextRequest) {
   const csrf = verifyCsrf(req);
   if (!csrf.valid) return csrf.response;
@@ -109,12 +131,13 @@ export async function POST(req: NextRequest) {
         : {}),
     };
 
-    await account.updatePrefs<SparkyyyPrefs>({ prefs: nextPrefs });
+    const boundedPrefs = fitPrefsToLimit(nextPrefs);
+    await account.updatePrefs<SparkyyyPrefs>({ prefs: boundedPrefs });
 
     return NextResponse.json({
       configured: true,
       savedRemotely: true,
-      prefs: nextPrefs,
+      prefs: boundedPrefs,
     });
   } catch (err) {
     const { message, status } = parseAppwriteError(err, 'Could not save dashboard updates.');

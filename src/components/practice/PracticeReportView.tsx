@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import type { DrillRecord, VocabItem } from '@/lib/appwrite/server';
 import { getFillersForLanguage } from '@/lib/languages';
+import { useOrpheusPlayer } from '@/hooks/useOrpheusPlayer';
+import ShadowSprintModal from './ShadowSprintModal';
 import SparkyyyMascot from '../SparkyyyMascot';
 
 export interface SpeechDiagnosticsMetrics {
@@ -47,6 +49,13 @@ export interface PracticeAnalysisResult {
   fillerWords?: string[];
   persuasionScore?: number | null;
   relevanceScore?: number | null;
+  adaptabilityScore?: number | null;
+  followUpExchange?: {
+    quotedClaim: string;
+    question: string;
+    coachTip: string;
+    defenseTranscript: string;
+  } | null;
   offTopic?: boolean;
   verdictHeadline?: string | null;
   scoreReasons?: {
@@ -54,6 +63,7 @@ export interface PracticeAnalysisResult {
     articulation?: string;
     persuasion?: string;
     relevance?: string;
+    adaptability?: string;
   } | null;
   metrics?: SpeechDiagnosticsMetrics;
   strengths?: string[];
@@ -128,6 +138,16 @@ export default function PracticeReportView({
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeTab, setActiveTab] = useState<ReportTab>('scorecard');
   const [transcriptFilter, setTranscriptFilter] = useState<TranscriptFilter>('all');
+  const [rewriteRate, setRewriteRate] = useState<1 | 0.85>(1);
+  const [showShadowModal, setShowShadowModal] = useState(false);
+
+  const {
+    isLoading: ttsLoading,
+    isPlaying: ttsPlaying,
+    activeIndex: activeRewriteSegment,
+    playSegments,
+    stop: stopTts,
+  } = useOrpheusPlayer();
 
   useEffect(() => {
     return () => {
@@ -243,6 +263,23 @@ export default function PracticeReportView({
       icon: Activity,
       iconColor: 'text-[#059669]',
     },
+    ...(report.followUpExchange
+      ? [
+          {
+            label: 'Adaptability Under Pressure',
+            value: report.adaptabilityScore ?? null,
+            display:
+              report.adaptabilityScore !== null && report.adaptabilityScore !== undefined
+                ? `${report.adaptabilityScore}%`
+                : '—',
+            reason:
+              report.scoreReasons?.adaptability ||
+              `Defended Sparkyyy’s follow-up on “${report.followUpExchange.quotedClaim}”.`,
+            icon: RefreshCw,
+            iconColor: 'text-[#2563eb]',
+          },
+        ]
+      : []),
   ];
 
   const uniqueFillers = useMemo(() => {
@@ -452,6 +489,23 @@ export default function PracticeReportView({
             })}
           </div>
 
+          {report.followUpExchange && (
+            <div className="bg-white rounded-[24px] border border-[#2563eb]/25 p-5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#2563eb]">
+                  Follow-up Probe · Heard “{report.followUpExchange.quotedClaim}”
+                </span>
+              </div>
+              <p className="text-[14.5px] font-semibold text-[#111111]">
+                Sparkyyy asked: “{report.followUpExchange.question}”
+              </p>
+              <p className="text-[13px] text-[#4b5563] bg-[#fafaf8] rounded-xl p-3 border border-[#11111108]">
+                <strong className="text-[#111111]">Your defense:</strong>{' '}
+                {report.followUpExchange.defenseTranscript || 'No spoken rebuttal captured.'}
+              </p>
+            </div>
+          )}
+
           {((report.strengths && report.strengths.length > 0) ||
             (report.improvements && report.improvements.length > 0)) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -585,47 +639,94 @@ export default function PracticeReportView({
           <div className="lg:col-span-7 space-y-5">
             {report.confidentRewrite ? (
               <div className="bg-white rounded-[26px] border border-[#1111110d] p-6 space-y-4">
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563eb]">
-                    Prompt-Aligned Model Answer
-                  </span>
-                  <h3 className="text-[17px] font-semibold text-[#111111] mt-0.5">
-                    AI Confident Rewrite
-                  </h3>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563eb]">
+                      Prompt-Aligned Model Answer
+                    </span>
+                    <h3 className="text-[17px] font-semibold text-[#111111] mt-0.5">
+                      AI Confident Rewrite
+                    </h3>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setRewriteRate((r) => (r === 1 ? 0.85 : 1))}
+                      className={`pill-taffy px-3 py-1.5 text-[12px] font-semibold cursor-pointer ${
+                        rewriteRate === 0.85 ? 'border-[#2563eb] text-[#2563eb] bg-[#eff6ff]' : 'text-[#6f6f6f]'
+                      }`}
+                    >
+                      {rewriteRate === 0.85 ? '0.85× Slow' : '1.0× Speed'}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={ttsLoading}
+                      onClick={() => {
+                        if (ttsPlaying) {
+                          stopTts();
+                          return;
+                        }
+                        const segs = [
+                          report.confidentRewrite?.hook || '',
+                          report.confidentRewrite?.point || '',
+                          report.confidentRewrite?.example || '',
+                          report.confidentRewrite?.close || '',
+                        ].filter(Boolean);
+                        void playSegments(segs, { rate: rewriteRate, direction: 'warm' });
+                      }}
+                      className={`pill-taffy px-3.5 py-1.5 text-[12.5px] font-semibold cursor-pointer gap-1.5 ${
+                        ttsPlaying ? 'bg-[#111111] text-white border-[#111111]' : 'text-[#111111] hover:border-[#2563eb]'
+                      }`}
+                    >
+                      <Volume2 className={`w-3.5 h-3.5 ${ttsPlaying ? 'text-[#60a5fa]' : 'text-[#2563eb]'}`} />
+                      {ttsLoading ? 'Generating voice...' : ttsPlaying ? 'Stop voice' : 'Hear Rewrite'}
+                    </button>
+                  </div>
                 </div>
+
                 <div className="space-y-3 text-[13.5px] text-[#4b5563]">
-                  {report.confidentRewrite.hook && (
-                    <div className="rounded-2xl bg-[#fafaf8] p-3.5 border border-[#11111108]">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2563eb] mb-1">
-                        Hook
-                      </p>
-                      <p className="text-[#111111] leading-relaxed">{report.confidentRewrite.hook}</p>
-                    </div>
-                  )}
-                  {report.confidentRewrite.point && (
-                    <div className="rounded-2xl bg-[#fafaf8] p-3.5 border border-[#11111108]">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#059669] mb-1">
-                        Core Point
-                      </p>
-                      <p className="text-[#111111] leading-relaxed">{report.confidentRewrite.point}</p>
-                    </div>
-                  )}
-                  {report.confidentRewrite.example && (
-                    <div className="rounded-2xl bg-[#fafaf8] p-3.5 border border-[#11111108]">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#ea580c] mb-1">
-                        Concrete Example
-                      </p>
-                      <p className="text-[#111111] leading-relaxed">{report.confidentRewrite.example}</p>
-                    </div>
-                  )}
-                  {report.confidentRewrite.close && (
-                    <div className="rounded-2xl bg-[#fafaf8] p-3.5 border border-[#11111108]">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7c3aed] mb-1">
-                        Closing Line
-                      </p>
-                      <p className="text-[#111111] leading-relaxed">{report.confidentRewrite.close}</p>
-                    </div>
-                  )}
+                  {(
+                    [
+                      { key: 'Hook', text: report.confidentRewrite.hook, color: 'text-[#2563eb]' },
+                      { key: 'Core Point', text: report.confidentRewrite.point, color: 'text-[#059669]' },
+                      { key: 'Concrete Example', text: report.confidentRewrite.example, color: 'text-[#ea580c]' },
+                      { key: 'Closing Line', text: report.confidentRewrite.close, color: 'text-[#7c3aed]' },
+                    ] as const
+                  )
+                    .filter((item) => Boolean(item.text))
+                    .map((item, idx) => (
+                      <div
+                        key={item.key}
+                        className={`rounded-2xl p-3.5 border transition-colors ${
+                          ttsPlaying && activeRewriteSegment === idx
+                            ? 'bg-[#eff6ff] border-[#2563eb]'
+                            : 'bg-[#fafaf8] border-[#11111108]'
+                        }`}
+                      >
+                        <p className={`text-[11px] font-semibold uppercase tracking-wider mb-1 ${item.color}`}>
+                          {item.key}
+                        </p>
+                        <p className="text-[#111111] leading-relaxed">{item.text}</p>
+                      </div>
+                    ))}
+                </div>
+
+                <div className="pt-2 border-t border-[#11111108] flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-[12.5px] text-[#6f6f6f]">
+                    Hear the cadence, then lock it in with a 25-second delivery sprint.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopTts();
+                      setShowShadowModal(true);
+                    }}
+                    className="btn-taffy-dark !px-4 !py-2 !text-[12.5px]"
+                  >
+                    Shadow Now (25s) <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             ) : (
@@ -781,6 +882,15 @@ export default function PracticeReportView({
             </p>
           </div>
         </div>
+      )}
+      {showShadowModal && report.confidentRewrite && (
+        <ShadowSprintModal
+          rewrite={report.confidentRewrite}
+          lang={report.lang}
+          originalWpm={drillRecord.wpm}
+          originalFillers={report.fillerCount}
+          onClose={() => setShowShadowModal(false)}
+        />
       )}
     </div>
   );
