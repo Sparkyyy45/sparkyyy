@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, Minus, Check, ArrowRight, Sparkles, X, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import SparkyyyMascot from './SparkyyyMascot';
@@ -214,6 +214,15 @@ export function TrackBaselineSetup() {
 
 export function SampleReportModalButton() {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
 
   return (
     <>
