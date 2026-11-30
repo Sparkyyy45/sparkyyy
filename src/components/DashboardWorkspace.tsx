@@ -5,16 +5,26 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  Bell,
+  BookOpen,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
   User,
   LogOut,
   KeyRound,
   Clock,
   Menu,
+  Mic,
+  Search,
+  Settings2,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import SparkyyyMascot from './SparkyyyMascot';
 import PracticeStudio from './practice/PracticeStudio';
+import ProgressOverview from './dashboard/ProgressOverview';
 import { csrfHeaders } from '@/lib/csrf-client';
 
 const VocabBankSection = dynamic(() => import('./dashboard/VocabBankSection'), {
@@ -39,7 +49,7 @@ import {
 } from '@/lib/sparkyyy-data';
 import type { DrillRecord, VocabItem } from '@/lib/appwrite/server';
 
-type TabKey = 'practice' | 'vocab' | 'recommendations' | 'profile';
+type TabKey = 'practice' | 'progress' | 'vocab' | 'recommendations' | 'profile';
 
 interface UserState {
   authenticated: boolean;
@@ -85,6 +95,9 @@ export default function DashboardWorkspace() {
   const [groqStatus, setGroqStatus] = useState('');
   const [showGroqModal, setShowGroqModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [bellOpen, setBellOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState('');
 
@@ -427,12 +440,30 @@ export default function DashboardWorkspace() {
     return { dayStreak: streak, avgScore: avg };
   }, [user.recentDrills]);
 
-  const navTabs: { key: TabKey; label: string }[] = [
-    { key: 'practice', label: 'Practice' },
-    { key: 'vocab', label: 'Vocab Bank' },
-    { key: 'recommendations', label: 'Recommendations' },
-    { key: 'profile', label: 'Profile' },
+  const navTabs: {
+    key: TabKey;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: string;
+  }[] = [
+    { key: 'practice', label: 'Practice Studio', icon: Mic },
+    {
+      key: 'progress',
+      label: 'Progress',
+      icon: TrendingUp,
+      badge: user.recentDrills.length > 0 ? String(user.recentDrills.length) : undefined,
+    },
+    {
+      key: 'vocab',
+      label: 'Vocab Bank',
+      icon: BookOpen,
+      badge: user.vocabBank.length > 0 ? String(user.vocabBank.length) : undefined,
+    },
+    { key: 'recommendations', label: 'Explore', icon: Compass },
+    { key: 'profile', label: 'Profile', icon: Settings2 },
   ];
+
+  const activeNavLabel = navTabs.find((t) => t.key === tab)?.label || 'Studio';
 
   if (loading) {
     return (
@@ -444,175 +475,320 @@ export default function DashboardWorkspace() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] text-[#111111]">
-      {/* Clean Minimal Top Header */}
-      <header className="sticky top-0 z-40 bg-[#fafaf8]/92 backdrop-blur-xl border-b border-[#1111110b]">
-        <div className="max-w-[1160px] mx-auto h-[62px] sm:h-[74px] px-3.5 sm:px-5 md:px-8 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <SparkyyyMascot size={26} animate={false} />
-            <span className="font-brand text-[19px] sm:text-[20px] font-extrabold tracking-[-0.04em] text-[#111111]">
-              sparkyyy
-            </span>
-          </Link>
+    <div className="min-h-screen bg-[#fafaf8] text-[#111111] flex">
+      {/* ── Desktop Light Collapsible Sidebar ── */}
+      <aside
+        aria-label="Dashboard sidebar"
+        className={`hidden lg:flex flex-col justify-between sticky top-0 h-screen shrink-0 bg-white border-r border-[#1111110e] transition-all duration-200 z-30 ${
+          sidebarCollapsed ? 'w-[78px]' : 'w-[248px]'
+        }`}
+      >
+        <div>
+          {/* Brand + Collapse Toggle */}
+          <div className="h-[68px] px-4 flex items-center justify-between border-b border-[#11111108]">
+            <Link href="/" className="flex items-center gap-2.5 min-w-0">
+              <SparkyyyMascot size={28} animate={false} />
+              {!sidebarCollapsed && (
+                <span className="font-brand text-[20px] font-extrabold tracking-[-0.04em] text-[#111111] truncate">
+                  sparkyyy
+                </span>
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="w-7 h-7 rounded-full border border-[#11111112] bg-[#fafaf8] text-[#6f6f6f] hover:text-[#111111] flex items-center justify-center cursor-pointer shrink-0"
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronLeft className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
 
-          <nav
-            aria-label="Dashboard sections"
-            className="hidden lg:flex items-center gap-1 px-1.5 py-1.5 rounded-full bg-[#f1f1f1] border border-[#11111108]"
-          >
+          {/* Nav Links */}
+          <nav aria-label="Dashboard sections" className="p-3 space-y-1">
             {navTabs.map((item) => {
+              const Icon = item.icon;
               const active = tab === item.key;
               return (
                 <button
                   key={item.key}
                   type="button"
                   onClick={() => setTab(item.key)}
-                  className={`px-4 py-1.5 rounded-full text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap ${
+                  title={sidebarCollapsed ? item.label : undefined}
+                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-medium transition-all cursor-pointer ${
                     active
-                      ? 'bg-white text-[#111111] shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
-                      : 'text-[#6f6f6f] hover:text-[#111111]'
+                      ? 'bg-[#111111] text-white shadow-sm'
+                      : 'text-[#6f6f6f] hover:text-[#111111] hover:bg-[#f5f4f2]'
                   }`}
                 >
-                  {item.label}
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#93c5fd]' : ''}`} />
+                    {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                  </span>
+                  {!sidebarCollapsed && item.badge && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        active ? 'bg-white/15 text-white' : 'bg-[#f4f4f5] text-[#4b5563]'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </nav>
+        </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="lg:hidden px-2.5 py-1 rounded-full bg-[#f1f1f1] text-[11.5px] font-semibold text-[#111111]">
-              {navTabs.find((t) => t.key === tab)?.label}
-            </span>
-
+        {/* Bottom Sidebar AI Engine Card */}
+        <div className="p-3 space-y-2.5 border-t border-[#11111108]">
+          {!sidebarCollapsed ? (
+            <div className="rounded-2xl bg-[#fafaf8] border border-[#11111110] p-3.5 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <SparkyyyMascot size={28} mood="breathe" animate={false} />
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-[#111111] truncate">
+                    {userByokActive
+                      ? 'Groq BYOK Active'
+                      : hasServerGroqKey
+                      ? 'Hosted AI Active'
+                      : 'Connect Groq Key'}
+                  </p>
+                  <p className="text-[11px] text-[#6f6f6f] truncate">
+                    {userByokActive || hasServerGroqKey
+                      ? 'Whisper + 6-pillar scoring'
+                      : 'Free with your own key'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGroqModal(true)}
+                className="w-full py-1.5 px-3 rounded-xl bg-white border border-[#11111114] text-[12px] font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+              >
+                {userByokActive ? 'Manage Groq Key' : 'Configure AI Key'}
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
               onClick={() => setShowGroqModal(true)}
-              className={`pill-taffy px-2.5 sm:px-3 py-1.5 text-[12px] font-medium cursor-pointer gap-1.5 ${
-                userByokActive
-                  ? 'border-[#10b981]/50 text-[#047857]'
-                  : hasServerGroqKey
-                  ? 'border-[#2563eb]/35 text-[#2563eb]'
-                  : 'border-[#f59e0b]/50 text-[#b45309]'
-              }`}
-              title="Configure your personal Groq API key"
+              aria-label="Configure Groq API key"
+              className="w-full py-2.5 rounded-xl bg-[#fafaf8] border border-[#11111110] flex items-center justify-center text-[#111111] hover:bg-[#f4f4f5] cursor-pointer"
             >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">
-                {userByokActive ? 'Your Groq Key' : hasServerGroqKey ? 'Groq Active' : 'Add Groq Key'}
-              </span>
+              <KeyRound className="w-4 h-4" />
             </button>
+          )}
 
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#11111110] text-[12.5px] font-medium text-[#4b5563]">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  user.authenticated ? 'bg-[#10b981]' : 'bg-[#f59e0b]'
-                }`}
-              />
-              {firstName}
-            </span>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="hidden lg:inline-flex pill-taffy px-3.5 py-1.5 text-[12.5px] font-medium text-[#111111] hover:bg-[#f7f7f7] cursor-pointer gap-1.5"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign out</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((o) => !o)}
-              aria-label={mobileMenuOpen ? 'Close dashboard menu' : 'Open dashboard menu'}
-              aria-expanded={mobileMenuOpen}
-              className="lg:hidden w-9 h-9 rounded-full bg-[#111111] text-white flex items-center justify-center cursor-pointer shrink-0"
-            >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title={sidebarCollapsed ? 'Sign out' : undefined}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium text-[#6f6f6f] hover:text-[#111111] hover:bg-[#f5f4f2] transition-colors cursor-pointer ${
+              sidebarCollapsed ? 'justify-center' : ''
+            }`}
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            {!sidebarCollapsed && <span>Sign out</span>}
+          </button>
         </div>
+      </aside>
 
-        {/* Mobile & Tablet Slide-Down Menu Drawer (saves vertical space when closed) */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden px-4 pb-4 pt-2 border-t border-[#11111108] bg-[#fafaf8]/98 backdrop-blur-xl space-y-3">
-            <div className="grid grid-cols-1 gap-1.5">
-              {navTabs.map((item) => {
-                const active = tab === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => {
-                      setTab(item.key);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full px-4 py-2.5 rounded-2xl text-[14px] font-semibold text-left flex items-center justify-between transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#111111] text-white'
-                        : 'bg-white border border-[#1111110a] text-[#4b5563] hover:text-[#111111]'
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                    {active && <Check className="w-4 h-4 text-[#60a5fa]" />}
-                  </button>
-                );
-              })}
+      {/* ── Main Content Column ── */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Command Header */}
+        <header className="sticky top-0 z-40 bg-white/92 backdrop-blur-xl border-b border-[#1111110b]">
+          <div className="max-w-[1240px] mx-auto h-[64px] sm:h-[68px] px-3.5 sm:px-6 flex items-center justify-between gap-3">
+            {/* Left: Mobile Brand + Current Tab Title */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Link href="/" className="lg:hidden flex items-center gap-2 shrink-0">
+                <SparkyyyMascot size={24} animate={false} />
+              </Link>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[#111111] truncate">
+                    {activeNavLabel}
+                  </span>
+                  <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#2563eb] text-[11px] font-semibold">
+                    {activeTrack.shortLabel} · {stageObj.captionMode}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#11111108]">
-              <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#4b5563]">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    user.authenticated ? 'bg-[#10b981]' : 'bg-[#f59e0b]'
-                  }`}
+            {/* Right: Search + Streak Bell + Groq Key + User Pill + Mobile Menu */}
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              {/* Global Search */}
+              <div className="hidden md:flex items-center relative w-[220px] xl:w-[270px]">
+                <Search className="w-3.5 h-3.5 text-[#9a9a9a] absolute left-3 pointer-events-none" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (tab !== 'progress' && e.target.value.trim()) {
+                      setTab('progress');
+                    }
+                  }}
+                  placeholder="Search prompts or drills..."
+                  aria-label="Search prompts or drills"
+                  className="w-full rounded-full bg-[#fafaf8] border border-[#11111112] pl-8 pr-3 py-1.5 text-[12.5px] text-[#111111] placeholder:text-[#9a9a9a] focus-visible:outline-none focus-visible:border-[#2563eb]"
                 />
-                {user.name}
-              </span>
+              </div>
+
+              {/* Streak / Notifications Bell */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setBellOpen((o) => !o)}
+                  aria-label="Speaking activity notifications"
+                  className="relative w-9 h-9 rounded-full bg-[#fafaf8] border border-[#11111110] flex items-center justify-center text-[#4b5563] hover:text-[#111111] cursor-pointer"
+                >
+                  <Bell className="w-4 h-4" />
+                  {(dayStreak > 0 || user.recentDrills.length === 0) && (
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#2563eb]" />
+                  )}
+                </button>
+                {bellOpen && (
+                  <div className="absolute right-0 mt-2 w-[260px] rounded-2xl bg-white border border-[#11111114] shadow-lg p-4 space-y-2 z-50">
+                    <p className="text-[12px] font-semibold text-[#111111]">Today&apos;s Coaching</p>
+                    <p className="text-[12.5px] text-[#6f6f6f] leading-relaxed">
+                      {dayStreak > 0
+                        ? `You're on a ${dayStreak}-day speaking streak. Keep it alive with one 60s rep.`
+                        : 'Run one 60-second drill today to start your speaking streak.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBellOpen(false);
+                        setTab('practice');
+                      }}
+                      className="text-[12px] font-semibold text-[#2563eb] hover:underline cursor-pointer"
+                    >
+                      Go to Practice Studio →
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  void handleLogout();
-                }}
-                className="pill-taffy px-3.5 py-1.5 text-[12.5px] font-medium text-[#111111] gap-1.5 cursor-pointer"
+                onClick={() => setShowGroqModal(true)}
+                className={`pill-taffy px-2.5 sm:px-3 py-1.5 text-[12px] font-medium cursor-pointer gap-1.5 ${
+                  userByokActive
+                    ? 'border-[#10b981]/50 text-[#047857]'
+                    : hasServerGroqKey
+                    ? 'border-[#2563eb]/35 text-[#2563eb]'
+                    : 'border-[#f59e0b]/50 text-[#b45309]'
+                }`}
+                title="Configure your personal Groq API key"
               >
-                <LogOut className="w-3.5 h-3.5" /> Sign out
+                <KeyRound className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">
+                  {userByokActive ? 'Your Groq Key' : hasServerGroqKey ? 'Groq Active' : 'Add Groq Key'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTab('profile')}
+                className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#fafaf8] border border-[#11111110] text-[12.5px] font-medium text-[#111111] hover:bg-[#f4f4f5] cursor-pointer"
+              >
+                <span className="w-5 h-5 rounded-full bg-[#111111] text-white text-[11px] font-semibold flex items-center justify-center">
+                  {firstName.slice(0, 1).toUpperCase()}
+                </span>
+                <span>{firstName}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((o) => !o)}
+                aria-label={mobileMenuOpen ? 'Close dashboard menu' : 'Open dashboard menu'}
+                aria-expanded={mobileMenuOpen}
+                className="lg:hidden w-9 h-9 rounded-full bg-[#111111] text-white flex items-center justify-center cursor-pointer shrink-0"
+              >
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               </button>
             </div>
           </div>
-        )}
-      </header>
 
-      <main id="main-content" className="max-w-[1160px] mx-auto px-3.5 sm:px-5 md:px-8 py-5 sm:py-8 md:py-12 space-y-6 sm:space-y-10">
-        {/* Breathable Single-Row Greeting Strip */}
-        <section className="max-w-[880px] mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 pb-1">
-          <div className="min-w-0">
-            <p className="text-[11.5px] sm:text-[12px] font-semibold uppercase tracking-wider text-[#2563eb] mb-1">
-              {activeTrack.shortLabel} · {stageObj.captionMode}
-            </p>
-            <h1 className="text-[23px] sm:text-[28px] md:text-[36px] font-medium tracking-[-0.035em] leading-[1.15] text-[#111111]">
-              Hey <span className="font-serif-italic text-[#2563eb]">{firstName}</span>, ready for a rep?
-            </h1>
-          </div>
+          {/* Mobile & Tablet Slide-Down Menu Drawer */}
+          {mobileMenuOpen && (
+            <div className="lg:hidden px-4 pb-4 pt-2 border-t border-[#11111108] bg-white space-y-3">
+              <div className="grid grid-cols-1 gap-1.5">
+                {navTabs.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => {
+                        setTab(item.key);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full px-4 py-2.5 rounded-2xl text-[14px] font-semibold text-left flex items-center justify-between transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#111111] text-white'
+                          : 'bg-[#fafaf8] border border-[#1111110a] text-[#4b5563] hover:text-[#111111]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon className={`w-4 h-4 ${active ? 'text-[#93c5fd]' : ''}`} />
+                        <span>{item.label}</span>
+                      </span>
+                      {active && <Check className="w-4 h-4 text-[#60a5fa]" />}
+                    </button>
+                  );
+                })}
+              </div>
 
-          <div className="flex flex-wrap items-center gap-3.5 sm:gap-5 text-[13px] text-[#6f6f6f] shrink-0">
-            {dayStreak > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#fce6d4] text-[#c2410c] font-semibold text-[12px]">
-                {dayStreak}d streak
-              </span>
-            )}
-            <span>
-              <strong className="text-[#111111] font-semibold">{user.recentDrills.length}</strong> drills
-            </span>
-            {avgScore !== null && (
-              <span>
-                <strong className="text-[#2563eb] font-semibold">{avgScore}</strong> avg score
-              </span>
-            )}
-            <span>
-              <strong className="text-[#111111] font-semibold">{user.vocabBank.length}</strong> saved vocab
-            </span>
-          </div>
-        </section>
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#11111108]">
+                <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#4b5563]">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      user.authenticated ? 'bg-[#10b981]' : 'bg-[#f59e0b]'
+                    }`}
+                  />
+                  {user.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void handleLogout();
+                  }}
+                  className="pill-taffy px-3.5 py-1.5 text-[12.5px] font-medium text-[#111111] gap-1.5 cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> Sign out
+                </button>
+              </div>
+            </div>
+          )}
+        </header>
+
+        <main id="main-content" className="flex-1 max-w-[1240px] w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
+          {/* ───────── PROGRESS DASHBOARD TAB ───────── */}
+          {tab === 'progress' && (
+            <ProgressOverview
+              firstName={firstName}
+              dayStreak={dayStreak}
+              avgScore={avgScore}
+              recentDrills={user.recentDrills}
+              vocabBank={user.vocabBank}
+              activeTrack={activeTrack}
+              searchQuery={searchQuery}
+              onStartNewDrill={() => setTab('practice')}
+              onPracticePrompt={(prompt) => {
+                setPendingPracticePrompt(prompt);
+                setTab('practice');
+              }}
+            />
+          )}
 
         {/* ───────── SECTION 1: BREATHABLE PRACTICE WORKSPACE ───────── */}
         {tab === 'practice' && (
@@ -891,6 +1067,7 @@ export default function DashboardWorkspace() {
           </div>
         )}
       </main>
+      </div>
 
       {/* Quick BYOK Groq Key Modal (reachable from top bar or report banner) */}
       {showGroqModal && (

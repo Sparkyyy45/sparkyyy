@@ -93,7 +93,14 @@ test.describe('Onboarding flow', () => {
 
 test.describe('Dashboard', () => {
   test.beforeEach(async ({ page }) => {
-    // Set up local profile to skip auth redirect
+    // Mock local unconfigured mode so /dashboard renders without Appwrite session redirect
+    await page.route('**/api/auth/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ configured: false, authenticated: false, user: null }),
+      });
+    });
     await page.goto('/dashboard');
     await page.evaluate(() => {
       localStorage.setItem('sparkyyy_profile', JSON.stringify({
@@ -113,6 +120,30 @@ test.describe('Dashboard', () => {
     // Page should not redirect to login (local mode)
     const url = page.url();
     expect(url).toContain('dashboard');
+  });
+
+  test('progress tab shows KPIs, charts, and direct prompt launcher', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: /Progress/i }).first().click();
+    await expect(page.getByRole('heading', { name: /Speaking Progress/i })).toBeVisible();
+    await expect(page.getByText('Confidence Score').first()).toBeVisible();
+    await expect(page.getByText('Speaking Performance')).toBeVisible();
+    await expect(page.getByText('Focus Mix')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Practice →/i }).first()).toBeVisible();
+  });
+
+  test('dashboard has no horizontal overflow on desktop, tablet, and mobile', async ({ page }) => {
+    for (const vp of [
+      { width: 1440, height: 900 },
+      { width: 768, height: 1024 },
+      { width: 375, height: 812 },
+    ]) {
+      await page.setViewportSize(vp);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth
+      );
+      expect(overflow, `Dashboard overflow at ${vp.width}px`).toBe(false);
+    }
   });
 
   test('vocabulary tab is accessible', async ({ page }) => {
