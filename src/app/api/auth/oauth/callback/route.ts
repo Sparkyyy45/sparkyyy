@@ -6,8 +6,12 @@ import {
   getAppwriteServerConfig,
   type SparkyyyPrefs,
 } from '@/lib/appwrite/server';
+import { checkRateLimitAsync, getClientIp, rateLimitResponse } from '@/lib/security';
 
 export async function GET(req: NextRequest) {
+  const rl = await checkRateLimitAsync(`oauth-cb:${getClientIp(req)}`, 60, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const userId = req.nextUrl.searchParams.get('userId') || '';
   const secret = req.nextUrl.searchParams.get('secret') || '';
   const nextParam = req.nextUrl.searchParams.get('next');

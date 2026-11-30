@@ -582,7 +582,7 @@ export default function DashboardWorkspace() {
         )}
       </header>
 
-      <main className="max-w-[1160px] mx-auto px-3.5 sm:px-5 md:px-8 py-5 sm:py-8 md:py-12 space-y-6 sm:space-y-10">
+      <main id="main-content" className="max-w-[1160px] mx-auto px-3.5 sm:px-5 md:px-8 py-5 sm:py-8 md:py-12 space-y-6 sm:space-y-10">
         {/* Breathable Single-Row Greeting Strip */}
         <section className="max-w-[880px] mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 pb-1">
           <div className="min-w-0">
@@ -868,7 +868,7 @@ export default function DashboardWorkspace() {
                 value={groqKeyInput}
                 onChange={(e) => setGroqKeyInput(e.target.value)}
                 placeholder={userByokActive ? '•••••••••••••••• (key active — paste to replace)' : 'gsk_...'}
-                className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[13.5px] focus:outline-none focus:border-[#2563eb]"
+                className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[13.5px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
               />
               {groqStatus && (
                 <p className="text-[12.5px] font-medium text-[#2563eb]">{groqStatus}</p>
@@ -966,7 +966,7 @@ export default function DashboardWorkspace() {
               value={groqKeyInput}
               onChange={(e) => setGroqKeyInput(e.target.value)}
               placeholder={userByokActive ? '•••••••••••••••• (key active — paste to replace)' : 'gsk_...'}
-              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[14px] focus:outline-none focus:border-[#2563eb]"
+              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[14px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
             />
 
             {groqStatus && (

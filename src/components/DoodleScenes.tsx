@@ -37,9 +37,11 @@ const variantPhotos: Record<SpeakerVariant, { src: string; alt: string; position
 export function DoodleSpeakerScene({
   variant,
   className = '',
+  priority = false,
 }: {
   variant: SpeakerVariant;
   className?: string;
+  priority?: boolean;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const photo = variantPhotos[variant];
@@ -71,7 +73,9 @@ export function DoodleSpeakerScene({
         alt={photo.alt}
         fill
         sizes="(max-width: 768px) 100vw, 440px"
-        priority
+        quality={78}
+        priority={priority}
+        loading={priority ? undefined : 'lazy'}
         className={`photo-ken-burns object-cover ${photo.position}`}
       />
     </div>

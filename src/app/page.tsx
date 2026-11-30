@@ -472,6 +472,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-[#fafaf8] text-[#111111] overflow-x-clip">
       <Navbar />
 
+      <main id="main-content">
       {/* ══════════════════════════════════════════
           01 · HERO (Clean, minimal, breathable Taffy luxury)
       ══════════════════════════════════════════ */}
@@ -531,7 +532,7 @@ export default function HomePage() {
                 }}
               >
                 <div className="absolute inset-0">
-                  <DoodleSpeakerScene variant={card.variant} />
+                  <DoodleSpeakerScene variant={card.variant} priority />
                 </div>
 
                 {/* Single clean top pill */}
@@ -1580,6 +1581,8 @@ export default function HomePage() {
       {/* ══════════════════════════════════════════
           11 · FROSTED GLASS FOOTER + WATERMARK
       ══════════════════════════════════════════ */}
+      </main>
+
       <footer className="haze-hero pt-16 pb-0 px-5 md:px-8 overflow-hidden border-t border-[#11111108]">
         <div className="max-w-[1100px] mx-auto">
           <div className="glass-card rounded-[32px] p-8 md:p-12">

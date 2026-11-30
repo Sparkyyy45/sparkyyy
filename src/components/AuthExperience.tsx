@@ -13,7 +13,7 @@ export default function AuthExperience({
   initialMode?: 'login' | 'signup';
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,6 +45,36 @@ export default function AuthExperience({
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
+
+    if (mode === 'forgot') {
+      if (!email.includes('@')) {
+        setErrorMsg('Please enter a valid email address.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: await csrfHeaders({ 'Content-Type': 'application/json' }),
+          credentials: 'same-origin',
+          body: JSON.stringify({ email: email.trim() }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setErrorMsg(data.error || 'Could not send reset link. Please try again.');
+          return;
+        }
+        setSuccessMsg(
+          data.message ||
+            'If an account exists for that email, a password reset link has been sent.'
+        );
+      } catch {
+        setErrorMsg('Could not reach the server. Please try again.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     if (mode === 'signup' && name.trim().length < 2) {
       setErrorMsg('Please enter your name so sparkyyy knows who it is coaching.');
@@ -155,16 +185,20 @@ export default function AuthExperience({
       </header>
 
       {/* Main Centered Auth Card */}
-      <main className="flex-1 flex items-center justify-center px-5 py-8 md:py-12">
+      <main id="main-content" className="flex-1 flex items-center justify-center px-5 py-8 md:py-12">
         <div className="w-full max-w-[440px]">
           <div className="glass-card rounded-[32px] p-7 sm:p-9 md:p-10">
             {/* Header */}
             <div className="flex flex-col items-center text-center mb-7">
-              <SparkyyyMascot size={64} mood="wave" />
+              <SparkyyyMascot size={64} mood={mode === 'forgot' ? 'breathe' : 'wave'} />
               <h1 className="mt-3 text-[28px] sm:text-[32px] font-medium tracking-[-0.035em] leading-[1.1] text-[#111111]">
                 {mode === 'login' ? (
                   <>
                     Welcome <span className="font-serif-italic text-[#2563eb]">back</span>
+                  </>
+                ) : mode === 'forgot' ? (
+                  <>
+                    Reset your <span className="font-serif-italic text-[#2563eb]">password</span>
                   </>
                 ) : (
                   <>
@@ -176,44 +210,50 @@ export default function AuthExperience({
               <p className="text-[14px] text-[#6f6f6f] mt-1.5">
                 {mode === 'login'
                   ? 'Pick up your speaking drills right where you left off.'
+                  : mode === 'forgot'
+                  ? 'Enter your account email and we will send a recovery link.'
                   : 'Quick signup first — then we calibrate your coach.'}
               </p>
             </div>
 
-            {/* Google OAuth Button */}
-            <button
-              type="button"
-              onClick={handleGoogleAuth}
-              className="w-full py-3 px-4 rounded-full border border-[#11111116] bg-white hover:bg-[#fafaf8] transition-all flex items-center justify-center gap-2.5 text-[14px] font-medium text-[#111111] shadow-[0_2px_6px_rgba(0,0,0,0.03)] cursor-pointer"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.5v2.9h3.9c2.3-2.1 3.5-5.2 3.5-8.6z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-2.9c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.9-5H1.1v3.1C3.1 21.4 7.2 24 12 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.1 14.4c-.2-.7-.4-1.5-.4-2.4s.2-1.7.4-2.4V6.5H1.1C.4 8.1 0 10 0 12s.4 3.9 1.1 5.5l4-3.1z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.2 0 3.1 2.6 1.1 6.5l4 3.1c1-2.9 3.7-4.8 6.9-4.8z"
-                />
-              </svg>
-              <span>Continue with Google</span>
-            </button>
+            {mode !== 'forgot' && (
+              <>
+                {/* Google OAuth Button */}
+                <button
+                  type="button"
+                  onClick={handleGoogleAuth}
+                  className="w-full py-3 px-4 rounded-full border border-[#11111116] bg-white hover:bg-[#fafaf8] transition-all flex items-center justify-center gap-2.5 text-[14px] font-medium text-[#111111] shadow-[0_2px_6px_rgba(0,0,0,0.03)] cursor-pointer"
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.5v2.9h3.9c2.3-2.1 3.5-5.2 3.5-8.6z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-2.9c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.9-5H1.1v3.1C3.1 21.4 7.2 24 12 24z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.1 14.4c-.2-.7-.4-1.5-.4-2.4s.2-1.7.4-2.4V6.5H1.1C.4 8.1 0 10 0 12s.4 3.9 1.1 5.5l4-3.1z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.2 0 3.1 2.6 1.1 6.5l4 3.1c1-2.9 3.7-4.8 6.9-4.8z"
+                    />
+                  </svg>
+                  <span>Continue with Google</span>
+                </button>
 
-            <div className="relative flex items-center justify-center my-5">
-              <div className="border-t border-[#11111110] w-full" />
-              <span className="bg-transparent px-3 text-[12px] text-[#9a9a9a] whitespace-nowrap">
-                or with email
-              </span>
-              <div className="border-t border-[#11111110] w-full" />
-            </div>
+                <div className="relative flex items-center justify-center my-5">
+                  <div className="border-t border-[#11111110] w-full" />
+                  <span className="bg-transparent px-3 text-[12px] text-[#9a9a9a] whitespace-nowrap">
+                    or with email
+                  </span>
+                  <div className="border-t border-[#11111110] w-full" />
+                </div>
+              </>
+            )}
 
             {/* Email / Password Form */}
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
@@ -230,7 +270,7 @@ export default function AuthExperience({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Aarav Sharma"
-                    className="w-full rounded-[14px] bg-white border border-[#11111114] px-4 py-3 text-[14.5px] text-[#111111] placeholder:text-[#9a9a9a] focus:outline-none focus:border-[#2563eb] transition-colors"
+                    className="w-full rounded-[14px] bg-white border border-[#11111114] px-4 py-3 text-[14.5px] text-[#111111] placeholder:text-[#9a9a9a] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20 transition-colors"
                   />
                 </div>
               )}
@@ -247,36 +287,53 @@ export default function AuthExperience({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@domain.com"
-                  className="w-full rounded-[14px] bg-white border border-[#11111114] px-4 py-3 text-[14.5px] text-[#111111] placeholder:text-[#9a9a9a] focus:outline-none focus:border-[#2563eb] transition-colors"
+                  className="w-full rounded-[14px] bg-white border border-[#11111114] px-4 py-3 text-[14.5px] text-[#111111] placeholder:text-[#9a9a9a] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20 transition-colors"
                 />
               </div>
 
-              <div>
-                <label htmlFor="auth-password" className="block text-[12px] font-medium text-[#4b5563] mb-1">
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="auth-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'}
-                    className="w-full rounded-[14px] bg-white border border-[#11111114] pl-4 pr-11 py-3 text-[14.5px] text-[#111111] placeholder:text-[#9a9a9a] focus:outline-none focus:border-[#2563eb] transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((s) => !s)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+              {mode !== 'forgot' && (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label htmlFor="auth-password" className="block text-[12px] font-medium text-[#4b5563]">
+                      Password
+                    </label>
+                    {mode === 'login' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode('forgot');
+                          setErrorMsg('');
+                          setSuccessMsg('');
+                        }}
+                        className="text-[12px] font-medium text-[#2563eb] hover:text-[#1d4ed8] cursor-pointer"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <input
+                      id="auth-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                      required
+                      minLength={8}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'}
+                      className="w-full rounded-[14px] bg-white border border-[#11111114] pl-4 pr-11 py-3 text-[14.5px] text-[#111111] placeholder:text-[#9a9a9a] focus-visible:outline-none focus-visible:border-[#2563eb] transition-colors"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {errorMsg && (
                 <div className="rounded-[12px] bg-[#fef2f2] border border-[#fecaca] px-3.5 py-2.5 text-[13px] text-[#b91c1c]">
@@ -301,10 +358,26 @@ export default function AuthExperience({
                     ? 'Please wait...'
                     : mode === 'login'
                     ? 'Log in'
+                    : mode === 'forgot'
+                    ? 'Send recovery link'
                     : 'Create account & personalize'}
                 </span>
                 {!loading && <ArrowRight className="w-4 h-4" />}
               </button>
+
+              {mode === 'forgot' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('login');
+                    setErrorMsg('');
+                    setSuccessMsg('');
+                  }}
+                  className="w-full text-center text-[13px] font-medium text-[#6f6f6f] hover:text-[#111111] pt-1 cursor-pointer"
+                >
+                  Back to log in
+                </button>
+              )}
             </form>
           </div>
         </div>

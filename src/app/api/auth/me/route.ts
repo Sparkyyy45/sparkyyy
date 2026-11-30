@@ -8,9 +8,12 @@ import {
 } from '@/lib/appwrite/server';
 import {
   attachCsrfCookie,
+  checkRateLimitAsync,
   CSRF_COOKIE_NAME,
   generateCsrfToken,
+  getClientIp,
   isValidCsrfFormat,
+  rateLimitResponse,
 } from '@/lib/security';
 
 function withEnsuredCsrf(req: NextRequest, res: NextResponse): NextResponse {
@@ -22,6 +25,9 @@ function withEnsuredCsrf(req: NextRequest, res: NextResponse): NextResponse {
 }
 
 export async function GET(req: NextRequest) {
+  const rl = await checkRateLimitAsync(`me:${getClientIp(req)}`, 300, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const config = getAppwriteServerConfig();
   const secret = req.cookies.get(SESSION_COOKIE_NAME)?.value;
 

@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         </div>
       </header>
 
-      <main className="max-w-[780px] mx-auto px-5 py-12 space-y-8">
+      <main id="main-content" className="max-w-[780px] mx-auto px-5 py-12 space-y-8">
         <div className="space-y-2">
           <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563eb]">
             Trust &amp; Privacy

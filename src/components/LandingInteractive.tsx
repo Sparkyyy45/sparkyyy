@@ -56,7 +56,7 @@ export function FaqAccordion() {
               type="button"
               onClick={() => toggleFaq(idx)}
               aria-expanded={isOpen}
-              className="w-full flex items-center justify-between gap-4 text-left cursor-pointer focus:outline-none"
+              className="w-full flex items-center justify-between gap-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] rounded-lg"
             >
               <div className="flex items-center gap-4 min-w-0">
                 <span
@@ -148,7 +148,7 @@ export function TrackBaselineSetup() {
             setTrack(e.target.value);
             setSaved(false);
           }}
-          className="w-full rounded-[14px] bg-[#f7f7f7] border border-[#11111110] px-4 py-3 text-[14.5px] text-[#111111] focus:outline-none focus:border-[#2563eb]"
+          className="w-full rounded-[14px] bg-[#f7f7f7] border border-[#11111110] px-4 py-3 text-[14.5px] text-[#111111] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
         >
           {Object.keys(samplePrompts).map((t) => (
             <option key={t}>{t}</option>

@@ -64,6 +64,15 @@
   *, *::before, *::after {
     box-sizing: border-box;
   }
+
+  *:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
 }
 
 /* ── Typography utilities ── */

@@ -5,8 +5,12 @@ import {
   OAuthProvider,
   parseAppwriteError,
 } from '@/lib/appwrite/server';
+import { checkRateLimitAsync, getClientIp, rateLimitResponse } from '@/lib/security';
 
 export async function GET(req: NextRequest) {
+  const rl = await checkRateLimitAsync(`oauth:${getClientIp(req)}`, 60, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const modeParam = req.nextUrl.searchParams.get('mode');
   const mode = modeParam === 'signup' ? 'signup' : 'login';
   const config = getAppwriteServerConfig();

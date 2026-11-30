@@ -241,7 +241,7 @@ export default function OnboardingFlow() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 flex items-center justify-center px-5 py-8 md:py-12">
+      <main id="main-content" className="flex-1 flex items-center justify-center px-5 py-8 md:py-12">
         <div className="w-full max-w-[660px]">
           {step <= 3 ? (
             <div className="glass-card rounded-[32px] p-7 sm:p-10 md:p-11">

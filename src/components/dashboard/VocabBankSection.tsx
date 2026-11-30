@@ -482,7 +482,7 @@ export default function VocabBankSection({
               value={newWeak}
               onChange={(e) => setNewWeak(e.target.value)}
               placeholder='Weak phrase (e.g. "very important")'
-              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] focus:outline-none focus:border-[#2563eb]"
+              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
             />
             <input
               type="text"
@@ -491,7 +491,7 @@ export default function VocabBankSection({
               value={newStrong}
               onChange={(e) => setNewStrong(e.target.value)}
               placeholder='Sharp word (e.g. "pivotal")'
-              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] focus:outline-none focus:border-[#2563eb]"
+              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
             />
             <textarea
               rows={2}
@@ -499,7 +499,7 @@ export default function VocabBankSection({
               value={newExample}
               onChange={(e) => setNewExample(e.target.value)}
               placeholder="Optional spoken sentence..."
-              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] focus:outline-none focus:border-[#2563eb]"
+              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
             />
             <button type="submit" className="btn-taffy-dark w-full !py-2.5 !text-[13.5px]">
               <Plus className="w-4 h-4" /> Save custom phrase

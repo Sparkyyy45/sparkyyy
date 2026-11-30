@@ -216,7 +216,7 @@ export default function RecommendationsSection({
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search any movie, novel, or book..."
-              className="w-full rounded-full bg-[#fafaf8] border border-[#11111112] pl-10 pr-4 py-2 text-[13px] focus:outline-none focus:border-[#2563eb]"
+              className="w-full rounded-full bg-[#fafaf8] border border-[#11111112] pl-10 pr-4 py-2 text-[13px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
             />
           </div>
           <button

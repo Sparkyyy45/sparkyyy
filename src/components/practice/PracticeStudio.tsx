@@ -535,7 +535,7 @@ export default function PracticeStudio({
               aria-label="Speaking language"
               value={lang}
               onChange={(e) => setLang(e.target.value)}
-              className="bg-transparent text-[12.5px] font-medium text-[#111111] focus:outline-none cursor-pointer whitespace-nowrap"
+              className="bg-transparent text-[12.5px] font-medium text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] rounded cursor-pointer whitespace-nowrap"
             >
               {SUPPORTED_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -687,7 +687,7 @@ export default function PracticeStudio({
                 value={customPrompt}
                 onChange={(e) => setCustomPrompt(e.target.value)}
                 placeholder="Type any movie, book, interview question, or free topic..."
-                className="flex-1 rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[14px] focus:outline-none focus:border-[#2563eb]"
+                className="flex-1 rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[14px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
               />
               <div className="flex items-center gap-2">
                 {customPrompt && (
