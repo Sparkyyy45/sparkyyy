@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import gsap from 'gsap';
 
 interface SparkyyyProps {
@@ -16,6 +16,15 @@ export default function SparkyyyMascot({
   animate = true,
   mood = 'wave',
 }: SparkyyyProps) {
+  const uid = useId().replace(/:/g, '');
+  const sunBodyId = `sunBody-${uid}`;
+  const sunRimId = `sunRim-${uid}`;
+  const rayGradId = `rayGrad-${uid}`;
+  const shadesGradId = `shadesGrad-${uid}`;
+  const lensShineId = `lensShine-${uid}`;
+  const sunShadowId = `sunShadow-${uid}`;
+  const glowFilterId = `glowFilter-${uid}`;
+
   const rootRef = useRef<SVGSVGElement>(null);
   const raysRef = useRef<SVGGElement>(null);
   const bodyRef = useRef<SVGGElement>(null);
@@ -91,7 +100,7 @@ export default function SparkyyyMascot({
     >
       <defs>
         {/* Rich 2.5D sun gradient — warm top highlight, deep amber base */}
-        <radialGradient id="sunBody" cx="38%" cy="28%" r="68%" gradientUnits="objectBoundingBox">
+        <radialGradient id={sunBodyId} cx="38%" cy="28%" r="68%" gradientUnits="objectBoundingBox">
           <stop offset="0%" stopColor="#FFF9A0" />
           <stop offset="30%" stopColor="#FFD600" />
           <stop offset="70%" stopColor="#FFA800" />
@@ -99,35 +108,35 @@ export default function SparkyyyMascot({
         </radialGradient>
 
         {/* Inner rim shadow to give 3D depth */}
-        <radialGradient id="sunRim" cx="50%" cy="50%" r="50%">
+        <radialGradient id={sunRimId} cx="50%" cy="50%" r="50%">
           <stop offset="68%" stopColor="transparent" />
           <stop offset="100%" stopColor="#C85C00" stopOpacity="0.28" />
         </radialGradient>
 
         {/* Ray gradient */}
-        <linearGradient id="rayGrad" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={rayGradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#FFE033" />
           <stop offset="100%" stopColor="#FF9800" />
         </linearGradient>
 
         {/* Glossy black shades gradient */}
-        <linearGradient id="shadesGrad" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={shadesGradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#2a2a2a" />
           <stop offset="100%" stopColor="#050505" />
         </linearGradient>
 
         {/* Lens inner shine */}
-        <linearGradient id="lensShine" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={lensShineId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0.04" />
         </linearGradient>
 
         {/* Drop shadow filter */}
-        <filter id="sunShadow" x="-20%" y="-20%" width="140%" height="150%">
+        <filter id={sunShadowId} x="-20%" y="-20%" width="140%" height="150%">
           <feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#B85000" floodOpacity="0.22" />
         </filter>
 
-        <filter id="glowFilter" x="-30%" y="-30%" width="160%" height="160%">
+        <filter id={glowFilterId} x="-30%" y="-30%" width="160%" height="160%">
           <feGaussianBlur stdDeviation="3" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
@@ -150,7 +159,7 @@ export default function SparkyyyMascot({
             width="12"
             height="38"
             rx="6"
-            fill="url(#rayGrad)"
+            fill={`url(#${rayGradId})`}
             transform={`rotate(${angle} 128 128)`}
           />
         ))}
@@ -163,7 +172,7 @@ export default function SparkyyyMascot({
             width="10"
             height="22"
             rx="5"
-            fill="url(#rayGrad)"
+            fill={`url(#${rayGradId})`}
             fillOpacity="0.75"
             transform={`rotate(${angle} 128 128)`}
           />
@@ -171,11 +180,11 @@ export default function SparkyyyMascot({
       </g>
 
       {/* ── SUN BODY ── */}
-      <g ref={bodyRef} filter="url(#sunShadow)">
+      <g ref={bodyRef} filter={`url(#${sunShadowId})`}>
         {/* Main orb */}
-        <circle cx="128" cy="128" r="68" fill="url(#sunBody)" />
+        <circle cx="128" cy="128" r="68" fill={`url(#${sunBodyId})`} />
         {/* Inner rim depth ring */}
-        <circle cx="128" cy="128" r="68" fill="url(#sunRim)" />
+        <circle cx="128" cy="128" r="68" fill={`url(#${sunRimId})`} />
         {/* Top-left specular highlight blob */}
         <ellipse
           cx="102"
@@ -210,12 +219,12 @@ export default function SparkyyyMascot({
       {/* ── SUNGLASSES ── big bold aviator style, tilted dynamically by mood */}
       <g transform={mood === 'alert' ? 'rotate(-7 128 118)' : mood === 'celebrate' ? 'rotate(2 128 118)' : 'rotate(-3 128 118)'}>
         {/* Frame bridge connector */}
-        <rect x="120" y="107" width="16" height="5" rx="2.5" fill="url(#shadesGrad)" />
+        <rect x="120" y="107" width="16" height="5" rx="2.5" fill={`url(#${shadesGradId})`} />
 
         {/* Left lens outer shape */}
-        <rect x="58" y="98" width="58" height="40" rx="14" fill="url(#shadesGrad)" />
+        <rect x="58" y="98" width="58" height="40" rx="14" fill={`url(#${shadesGradId})`} />
         {/* Left lens inner shine */}
-        <rect x="62" y="101" width="50" height="34" rx="12" fill="url(#lensShine)" />
+        <rect x="62" y="101" width="50" height="34" rx="12" fill={`url(#${lensShineId})`} />
         {/* Left lens glint streak */}
         <path
           ref={glintRef}
@@ -225,9 +234,9 @@ export default function SparkyyyMascot({
         />
 
         {/* Right lens outer shape */}
-        <rect x="140" y="98" width="58" height="40" rx="14" fill="url(#shadesGrad)" />
+        <rect x="140" y="98" width="58" height="40" rx="14" fill={`url(#${shadesGradId})`} />
         {/* Right lens inner shine */}
-        <rect x="144" y="101" width="50" height="34" rx="12" fill="url(#lensShine)" />
+        <rect x="144" y="101" width="50" height="34" rx="12" fill={`url(#${lensShineId})`} />
         {/* Right lens glint streak */}
         <path
           d="M148 103 L160 103 L150 128 L140 128 Z"
@@ -238,14 +247,14 @@ export default function SparkyyyMascot({
         {/* Left temple arm */}
         <path
           d="M58 110 L38 108"
-          stroke="url(#shadesGrad)"
+          stroke={`url(#${shadesGradId})`}
           strokeWidth="5"
           strokeLinecap="round"
         />
         {/* Right temple arm */}
         <path
           d="M198 110 L218 108"
-          stroke="url(#shadesGrad)"
+          stroke={`url(#${shadesGradId})`}
           strokeWidth="5"
           strokeLinecap="round"
         />

@@ -106,6 +106,7 @@ export default function DashboardWorkspace() {
   const [bellOpen, setBellOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState('');
+  const [isStudioSessionActive, setIsStudioSessionActive] = useState(false);
 
   useEffect(() => {
     if (!showGroqModal && !mobileMenuOpen) return;
@@ -487,9 +488,12 @@ export default function DashboardWorkspace() {
     );
   }
 
+  const hideChromeForLiveFocus = tab === 'practice' && isStudioSessionActive;
+
   return (
     <div className="min-h-screen bg-[#fafaf8] text-[#111111] flex">
       {/* ── Desktop Light Collapsible Sidebar ── */}
+      {!hideChromeForLiveFocus && (
       <aside
         aria-label="Dashboard sidebar"
         className={`hidden lg:flex flex-col justify-between sticky top-0 h-screen shrink-0 bg-white border-r border-[#1111110e] transition-all duration-200 z-30 ${
@@ -610,10 +614,12 @@ export default function DashboardWorkspace() {
           </button>
         </div>
       </aside>
+      )}
 
       {/* ── Main Content Column ── */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Command Header */}
+        {!hideChromeForLiveFocus && (
         <header className="sticky top-0 z-40 bg-white/92 backdrop-blur-xl border-b border-[#1111110b]">
           <div className="max-w-[1240px] mx-auto h-[64px] sm:h-[68px] px-3.5 sm:px-6 flex items-center justify-between gap-3">
             {/* Left: Mobile Brand + Current Tab Title */}
@@ -786,8 +792,14 @@ export default function DashboardWorkspace() {
             </div>
           )}
         </header>
+        )}
 
-        <main id="main-content" className="flex-1 max-w-[1240px] w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
+        <main
+          id="main-content"
+          className={`flex-1 w-full mx-auto px-3.5 sm:px-6 space-y-6 sm:space-y-8 ${
+            hideChromeForLiveFocus ? 'max-w-[1080px] py-4 sm:py-6' : 'max-w-[1240px] py-5 sm:py-8'
+          }`}
+        >
           {/* ───────── PROGRESS DASHBOARD TAB ───────── */}
           {tab === 'progress' && (
             <ProgressOverview
@@ -825,10 +837,11 @@ export default function DashboardWorkspace() {
               }}
               onRecordCompleted={handleRecordCompleted}
               onOpenGroqModal={() => setShowGroqModal(true)}
+              onSessionActiveChange={setIsStudioSessionActive}
             />
 
-            {user.recentDrills.length > 0 && (
-              <section className="max-w-[880px] mx-auto space-y-3 pt-2">
+            {!hideChromeForLiveFocus && user.recentDrills.length > 0 && (
+              <section className="max-w-[820px] mx-auto space-y-3 pt-2">
                 <h3 className="text-[13.5px] font-semibold text-[#4b5563] flex items-center gap-1.5 px-1">
                   <Clock className="w-3.5 h-3.5 text-[#2563eb]" /> Recent sessions
                 </h3>

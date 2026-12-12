@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Mic, Play, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, Camera, CheckCircle2, Mic, Play } from 'lucide-react';
 import {
   CALIBRATION_STORAGE_KEY,
   getSharedFaceLandmarker,
@@ -298,6 +298,18 @@ export default function SetupCalibrationModal({
     };
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handedOffRef.current = false;
+        stream?.getTracks().forEach((t) => t.stop());
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [stream, onCancel]);
+
   function handleEnterLive() {
     handedOffRef.current = true;
     onReadyToSpeak(stream);
@@ -310,97 +322,99 @@ export default function SetupCalibrationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#111111]/60 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-white rounded-[28px] border border-[#11111112] shadow-[0_28px_80px_rgba(0,0,0,0.22)] max-w-[660px] w-full p-6 md:p-8 space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#eff6ff] text-[11.5px] font-semibold text-[#2563eb] mb-1.5">
-              <ShieldCheck className="w-3.5 h-3.5" /> Client-Side MediaPipe Calibration
-            </div>
-            <h2 className="text-[22px] font-semibold tracking-[-0.03em] text-[#111111]">
-              Calibrate camera gaze & room mic
-            </h2>
-            <p className="text-[13px] text-[#6f6f6f] mt-0.5 line-clamp-1">
-              {getLanguageConfig(lang).nativeName} · {durationSec}s · {topicTitle}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Cancel calibration"
-            className="w-9 h-9 rounded-full bg-[#f5f5f3] hover:bg-[#ebebea] flex items-center justify-center text-[#111111] cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <div className="max-w-[740px] mx-auto bg-white rounded-[24px] border border-[#1111110f] shadow-[0_14px_40px_-18px_rgba(17,17,17,0.12)] p-5 sm:p-7 space-y-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] text-[#111111]">
+            Camera &amp; mic check
+          </h2>
+          <p className="text-[13px] text-[#6f6f6f] mt-0.5 line-clamp-1">
+            {getLanguageConfig(lang).nativeName} · {durationSec}s · “{topicTitle}”
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label="Back to prompt"
+          className="px-3 py-1.5 rounded-full bg-[#f5f5f3] hover:bg-[#ebebea] inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#111111] cursor-pointer shrink-0"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back
+        </button>
+      </div>
 
-        <div className="relative h-[260px] rounded-[20px] bg-[#141414] overflow-hidden border border-[#11111115]">
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-            className="w-full h-full object-cover"
-            style={{ transform: 'scaleX(-1)' }}
-          />
-          <canvas
-            ref={canvasRef}
-            className="absolute inset-0 w-full h-full pointer-events-none"
-            style={{ transform: 'scaleX(-1)' }}
-          />
+      <div className="relative h-[280px] sm:h-[330px] rounded-[20px] bg-[#141518] overflow-hidden border border-[#11111115]">
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          className="w-full h-full object-cover"
+          style={{ transform: 'scaleX(-1)' }}
+        />
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          style={{ transform: 'scaleX(-1)' }}
+        />
 
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md text-[12px] font-medium text-white">
-              <Camera className="w-3.5 h-3.5 text-[#60a5fa]" />
-              {faceDetected ? (isFaceCentered ? 'Face aligned' : 'Center face') : 'Camera standby'}
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-[12px] font-medium text-white">
+            <Camera className="w-3.5 h-3.5 text-[#60a5fa]" />
+            {faceDetected ? (isFaceCentered ? 'Face aligned' : 'Center face') : 'Camera standby'}
+          </span>
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-[12px] font-medium text-white">
+            <Mic className="w-3.5 h-3.5 text-[#34d399]" />
+            <span className="w-12 h-1.5 rounded-full bg-white/20 overflow-hidden">
+              <span
+                className="block h-full rounded-full bg-[#34d399] transition-all duration-100"
+                style={{ width: `${micLevel}%` }}
+              />
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md text-[12px] font-medium text-white">
-              <Mic className="w-3.5 h-3.5 text-[#34d399]" /> Mic: {micLevel}%
-            </span>
-          </div>
-
-          <div className="absolute bottom-3 left-3 right-3 rounded-xl bg-black/75 backdrop-blur-md px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <span className="text-[12.5px] text-white/90">{errorMsg || statusText}</span>
-            <span className="text-[12px] font-semibold text-[#60a5fa] shrink-0">{progress}%</span>
-          </div>
+          </span>
         </div>
 
-        <div className="h-1.5 w-full rounded-full bg-[#f1f1f1] overflow-hidden">
-          <div
-            className="h-full rounded-full bg-[#2563eb] transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
+        <div className="absolute bottom-3 left-3 right-3 rounded-xl bg-black/70 backdrop-blur-md px-3.5 py-2 flex items-center justify-between gap-3">
+          <span className="text-[12.5px] text-white/90">{errorMsg || statusText}</span>
+          <span className="text-[12px] font-semibold text-[#60a5fa] tabular-nums shrink-0">{progress}%</span>
         </div>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              stream?.getVideoTracks().forEach((t) => t.stop());
-              const audioTracks = stream?.getAudioTracks().filter((t) => t.readyState === 'live') || [];
-              if (audioTracks.length > 0) {
-                handedOffRef.current = true;
-                onReadyToSpeak(new MediaStream(audioTracks));
-              } else {
-                handedOffRef.current = false;
-                stream?.getTracks().forEach((t) => t.stop());
-                onReadyToSpeak(null);
-              }
-            }}
-            className="text-[13px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
-          >
-            Continue without camera →
-          </button>
+      <div className="h-1 w-full rounded-full bg-[#f1f1f1] overflow-hidden">
+        <div
+          className="h-full rounded-full bg-[#2563eb] transition-all duration-300"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
 
-          <button
-            type="button"
-            onClick={handleEnterLive}
-            className="btn-brilliant-primary !px-7 !py-3 !text-[14px]"
-          >
-            {isCalibrated ? <CheckCircle2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            <span>{errorMsg ? 'Start Guided Timer' : isCalibrated ? 'Enter Live Studio' : 'Start Now'}</span>
-          </button>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button
+          type="button"
+          onClick={() => {
+            stream?.getVideoTracks().forEach((t) => t.stop());
+            const audioTracks = stream?.getAudioTracks().filter((t) => t.readyState === 'live') || [];
+            if (audioTracks.length > 0) {
+              handedOffRef.current = true;
+              onReadyToSpeak(new MediaStream(audioTracks));
+            } else {
+              handedOffRef.current = false;
+              stream?.getTracks().forEach((t) => t.stop());
+              onReadyToSpeak(null);
+            }
+          }}
+          className="text-[13px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
+        >
+          Audio-only (no camera) →
+        </button>
+
+        <button
+          type="button"
+          onClick={handleEnterLive}
+          className="btn-brilliant-primary !px-6 !py-2.5 !text-[14px]"
+        >
+          {isCalibrated ? <CheckCircle2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+          <span>{errorMsg ? 'Start Audio Session' : isCalibrated ? 'Enter Live Studio' : 'Start Now'}</span>
+        </button>
       </div>
     </div>
   );

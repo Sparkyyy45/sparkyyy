@@ -6,9 +6,12 @@ import gsap from 'gsap';
 import {
   BookOpen,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Edit3,
   Globe,
   KeyRound,
+  Lightbulb,
   Play,
   Shuffle,
   Sparkles,
@@ -105,6 +108,7 @@ interface PracticeStudioProps {
   onSaveVocabUpgrade: (item: VocabItem) => void;
   onRecordCompleted: (record: DrillRecord) => void;
   onOpenGroqModal: () => void;
+  onSessionActiveChange?: (active: boolean) => void;
 }
 
 export default function PracticeStudio({
@@ -121,6 +125,7 @@ export default function PracticeStudio({
   onSaveVocabUpgrade,
   onRecordCompleted,
   onOpenGroqModal,
+  onSessionActiveChange,
 }: PracticeStudioProps) {
   const [phase, setPhase] = useState<'prompter' | 'calibrating' | 'live' | 'processing' | 'report'>('prompter');
   const [promptIndex, setPromptIndex] = useState(0);
@@ -131,7 +136,7 @@ export default function PracticeStudio({
   const promptReelRef = useRef<HTMLHeadingElement | null>(null);
   const shuffleTlRef = useRef<gsap.core.Timeline | null>(null);
   const [showBrowseModal, setShowBrowseModal] = useState(false);
-  const [expandedFramework, setExpandedFramework] = useState<'STAR' | 'PREP' | 'PPF' | null>('STAR');
+  const [showFrameworkGuide, setShowFrameworkGuide] = useState(false);
   const [selectedFramework, setSelectedFramework] = useState<'STAR' | 'PREP' | 'PPF'>('STAR');
   const [showHint, setShowHint] = useState(false);
   const [challengeMode, setChallengeMode] = useState<ChallengeMode>('solo');
@@ -161,10 +166,16 @@ export default function PracticeStudio({
   }, [showBrowseModal]);
 
   useEffect(() => {
+    const activeSession = phase === 'calibrating' || phase === 'live' || phase === 'processing';
+    onSessionActiveChange?.(activeSession);
+  }, [phase, onSessionActiveChange]);
+
+  useEffect(() => {
     return () => {
+      onSessionActiveChange?.(false);
       shuffleTlRef.current?.kill();
     };
-  }, []);
+  }, [onSessionActiveChange]);
 
   const trackObj = TRACK_OPTIONS.find((t) => t.id === activeTrackId) || TRACK_OPTIONS[0];
   const promptItems = trackObj.detailedPrompts;
@@ -172,8 +183,6 @@ export default function PracticeStudio({
   const prevIdx = (activeIdx - 1 + promptItems.length) % promptItems.length;
   const nextIdx = (activeIdx + 1) % promptItems.length;
   const activePromptItem = promptItems[activeIdx];
-  const prevPromptItem = promptItems[prevIdx];
-  const nextPromptItem = promptItems[nextIdx];
   const recommendedFramework = (activePromptItem.framework || trackObj.frameworkName || 'STAR') as
     | 'STAR'
     | 'PREP'
@@ -457,6 +466,21 @@ export default function PracticeStudio({
     setPhase('report');
   }
 
+  if (phase === 'calibrating') {
+    return (
+      <SetupCalibrationModal
+        topicTitle={effectiveTopic}
+        durationSec={durationSec}
+        lang={lang}
+        onReadyToSpeak={(stream) => {
+          setCalibratedStream(stream);
+          setPhase('live');
+        }}
+        onCancel={() => setPhase('prompter')}
+      />
+    );
+  }
+
   if (phase === 'live') {
     return (
       <LiveSessionCockpit
@@ -471,6 +495,11 @@ export default function PracticeStudio({
         userProblems={userProblems}
         allowServerGroq={Boolean(getBrowserGroqKey() || hasUserGroqKey || hasServerGroqKey)}
         challengeMode={challengeMode}
+        onExitSession={() => {
+          calibratedStream?.getTracks().forEach((t) => t.stop());
+          setCalibratedStream(null);
+          setPhase('prompter');
+        }}
         onFinishSession={handleLiveSessionFinish}
       />
     );
@@ -478,10 +507,10 @@ export default function PracticeStudio({
 
   if (phase === 'processing') {
     return (
-      <div className="max-w-[780px] mx-auto bg-white rounded-[28px] border border-[#1111110d] p-14 text-center space-y-3">
-        <div className="w-10 h-10 rounded-full border-2 border-[#2563eb] border-t-transparent animate-spin mx-auto" />
+      <div className="max-w-[560px] mx-auto bg-white rounded-[24px] border border-[#1111110f] shadow-[0_12px_36px_-18px_rgba(17,17,17,0.12)] p-12 text-center space-y-3 mt-6">
+        <div className="w-9 h-9 rounded-full border-2 border-[#2563eb] border-t-transparent animate-spin mx-auto" />
         <p className="text-[16px] font-semibold text-[#111111]">
-          Transcribing & scoring your session...
+          Transcribing &amp; scoring your session...
         </p>
         <p className="text-[13.5px] text-[#6f6f6f]">
           Analyzing speech cadence, filler words, gaze alignment, and structure.
@@ -529,25 +558,12 @@ export default function PracticeStudio({
   }
 
   return (
-    <div className="max-w-[1040px] mx-auto space-y-6">
-      {phase === 'calibrating' && (
-        <SetupCalibrationModal
-          topicTitle={effectiveTopic}
-          durationSec={durationSec}
-          lang={lang}
-          onReadyToSpeak={(stream) => {
-            setCalibratedStream(stream);
-            setPhase('live');
-          }}
-          onCancel={() => setPhase('prompter')}
-        />
-      )}
-
+    <div className="max-w-[820px] mx-auto space-y-5">
       {/* Browser BYOK Notice when no Groq key is active */}
       {!hasUserGroqKey && !hasServerGroqKey && (
         <div className="rounded-2xl bg-[#fffbeb] border border-[#fde68a] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-[12.5px] sm:text-[13px] text-[#92400e]">
-            <strong>Add your Groq API key in this browser</strong> to unlock Whisper transcription &amp; AI scoring (saved locally, never hardcoded).
+            <strong>Add your Groq API key in this browser</strong> to unlock Whisper transcription &amp; AI scoring.
           </p>
           <button
             type="button"
@@ -560,357 +576,319 @@ export default function PracticeStudio({
         </div>
       )}
 
-      {/* Calm Track + Timing Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {TRACK_OPTIONS.map((t) => {
-            const active = t.id === activeTrackId;
-            const calibrated = userTracks.includes(t.id);
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  onChangeTrack(t.id);
-                  setPromptIndex(0);
-                  setCustomPrompt('');
-                  const nextFw = (t.frameworkName || 'STAR') as 'STAR' | 'PREP' | 'PPF';
-                  setSelectedFramework(nextFw);
-                  setExpandedFramework(nextFw);
-                }}
-                className={`shrink-0 whitespace-nowrap px-3.5 py-2 sm:py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-medium transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#111111] text-white'
-                    : calibrated
-                    ? 'bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#dbeafe]'
-                    : 'bg-white border border-[#11111110] text-[#6f6f6f] hover:text-[#111111]'
-                }`}
-              >
-                {t.shortLabel}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
-          <div className="inline-flex items-center gap-1.5 bg-white border border-[#11111110] rounded-full px-3 py-1.5 shrink-0">
-            <Globe className="w-3.5 h-3.5 text-[#6f6f6f] shrink-0" />
-            <select
-              aria-label="Speaking language"
-              value={lang}
-              onChange={(e) => setLang(e.target.value)}
-              className="bg-transparent text-[12.5px] font-medium text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] rounded cursor-pointer whitespace-nowrap"
+      {/* Quiet Track Strip */}
+      <div className="flex items-center sm:flex-wrap sm:justify-center gap-1 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {TRACK_OPTIONS.map((t) => {
+          const active = t.id === activeTrackId;
+          const calibrated = userTracks.includes(t.id);
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                onChangeTrack(t.id);
+                setPromptIndex(0);
+                setCustomPrompt('');
+                const nextFw = (t.frameworkName || 'STAR') as 'STAR' | 'PREP' | 'PPF';
+                setSelectedFramework(nextFw);
+              }}
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#111111] text-white'
+                  : calibrated
+                  ? 'bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#dbeafe]'
+                  : 'text-[#6f6f6f] hover:text-[#111111] hover:bg-[#f2f1ee]'
+              }`}
             >
-              {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.nativeName}
-                </option>
-              ))}
-            </select>
+              {t.shortLabel}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Single Focused Prompt Stage */}
+      <div className="bg-white rounded-[24px] border border-[#1111110f] shadow-[0_12px_36px_-18px_rgba(17,17,17,0.12)] p-5 sm:p-8 space-y-5">
+        {/* Top Utility Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-3 py-1 rounded-full bg-[#e1f0e7]/85 text-[12px] font-semibold text-[#047857] inline-flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3" />
+              {customPrompt ? 'Custom Topic' : activePromptItem.category}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setShowFrameworkGuide((g) => !g)}
+              aria-expanded={showFrameworkGuide}
+              className={`px-2.5 py-1 rounded-full text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                showFrameworkGuide
+                  ? 'bg-[#eff6ff] text-[#2563eb]'
+                  : 'text-[#6f6f6f] hover:text-[#111111] hover:bg-[#f5f5f3]'
+              }`}
+            >
+              <span>Guide: {selectedFramework}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${showFrameworkGuide ? 'rotate-180' : ''}`}
+              />
+            </button>
           </div>
 
-          <div className="flex items-center gap-1 bg-white border border-[#11111110] rounded-full p-1 shrink-0">
-            {[30, 60, 90, 120].map((sec) => (
+          <div className="flex items-center gap-1 text-[12.5px] font-medium text-[#6f6f6f]">
+            <button
+              type="button"
+              onClick={() => setShowHint((h) => !h)}
+              className={`px-2.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                showHint ? 'bg-[#eff6ff] text-[#2563eb]' : 'hover:bg-[#f5f5f3] hover:text-[#111111]'
+              }`}
+            >
+              <Lightbulb className="w-3.5 h-3.5" />
+              Hint
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowBrowseModal(true)}
+              className="px-2.5 py-1.5 rounded-full hover:bg-[#f5f5f3] hover:text-[#111111] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              Browse ({promptItems.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsCustomEditorOpen((o) => !o)}
+              className={`px-2.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                isCustomEditorOpen ? 'bg-[#eff6ff] text-[#2563eb]' : 'hover:bg-[#f5f5f3] hover:text-[#111111]'
+              }`}
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              Custom
+            </button>
+          </div>
+        </div>
+
+        {/* Collapsible Structure Guide (Progressive Disclosure) */}
+        {showFrameworkGuide && (
+          <div className="rounded-2xl bg-[#fafaf8] border border-[#1111110a] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                {(['STAR', 'PREP', 'PPF'] as const).map((fw) => (
+                  <button
+                    key={fw}
+                    type="button"
+                    onClick={() => setSelectedFramework(fw)}
+                    className={`px-2.5 py-1 rounded-full text-[11.5px] font-semibold cursor-pointer transition-colors ${
+                      selectedFramework === fw
+                        ? 'bg-[#111111] text-white'
+                        : 'bg-white border border-[#11111110] text-[#6f6f6f] hover:text-[#111111]'
+                    }`}
+                  >
+                    {fw}
+                    {recommendedFramework === fw ? ' · Fit' : ''}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11.5px] text-[#6f6f6f]">
+                {FRAMEWORK_DETAILS[selectedFramework].description}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {FRAMEWORK_DETAILS[selectedFramework].steps.map((s) => (
+                <div key={s.label} className="rounded-xl bg-white border border-[#11111108] px-3 py-2">
+                  <p className="text-[12px] font-semibold text-[#111111]">
+                    {s.label} <span className="text-[#2563eb] font-medium">({s.time})</span>
+                  </p>
+                  <p className="text-[11.5px] text-[#6f6f6f] mt-0.5 leading-snug">{s.tip}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Custom Topic Editor */}
+        {isCustomEditorOpen && (
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={customPrompt}
+              onChange={(e) => setCustomPrompt(e.target.value)}
+              placeholder="Type any movie, book, interview question, or free topic..."
+              className="flex-1 rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[14px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
+            />
+            <div className="flex items-center gap-2">
+              {customPrompt && (
+                <button
+                  type="button"
+                  onClick={() => setCustomPrompt('')}
+                  className="px-3.5 py-2 rounded-xl border border-[#11111112] text-[12.5px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
               <button
-                key={sec}
                 type="button"
-                onClick={() => setDurationSec(sec)}
-                className={`px-3 py-1.5 rounded-full text-[12px] font-semibold cursor-pointer ${
-                  durationSec === sec ? 'bg-[#111111] text-white' : 'text-[#6f6f6f]'
+                onClick={() => setIsCustomEditorOpen(false)}
+                className="btn-taffy-dark !px-4 !py-2.5 !text-[13px]"
+              >
+                Use topic
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Clean Single-Focal Prompt Stage */}
+        <div className="border-y border-[#1111110b] py-7 sm:py-9 flex items-center gap-2 sm:gap-4">
+          {!customPrompt && promptItems.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setPromptIndex(prevIdx)}
+              aria-label="Previous prompt"
+              className="w-9 h-9 rounded-full hover:bg-[#f5f5f3] text-[#6f6f6f] hover:text-[#111111] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          )}
+
+          <div className="flex-1 min-w-0 text-center overflow-hidden px-1">
+            <h2
+              ref={promptReelRef}
+              className="text-[20px] sm:text-[25px] md:text-[27px] font-semibold tracking-[-0.025em] leading-[1.32] text-[#111111] break-words will-change-transform"
+            >
+              “{rollingTopic || effectiveTopic}”
+            </h2>
+          </div>
+
+          {!customPrompt && promptItems.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setPromptIndex(nextIdx)}
+              aria-label="Next prompt"
+              className="w-9 h-9 rounded-full hover:bg-[#f5f5f3] text-[#6f6f6f] hover:text-[#111111] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Optional Coaching Cue */}
+        {showHint && (
+          <p className="text-[13px] text-[#1e3a8a] bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-4 py-2.5 text-center max-w-[600px] mx-auto">
+            {effectiveHint}
+          </p>
+        )}
+
+        {/* Clean Inline Controls Row (No Nested Box Clutter) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Duration segmented toggle */}
+            <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f5f5f3] p-1">
+              {[30, 60, 90, 120].map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
+                  onClick={() => setDurationSec(sec)}
+                  className={`px-2.5 py-1 rounded-full text-[12px] font-semibold cursor-pointer transition-colors ${
+                    durationSec === sec
+                      ? 'bg-white text-[#111111] shadow-xs'
+                      : 'text-[#6f6f6f] hover:text-[#111111]'
+                  }`}
+                >
+                  {sec < 60 ? `${sec}s` : `${sec / 60}m`}
+                </button>
+              ))}
+            </div>
+
+            {/* Language select */}
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f5f3] px-3 py-1.5">
+              <Globe className="w-3.5 h-3.5 text-[#6f6f6f] shrink-0" />
+              <select
+                aria-label="Speaking language"
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="bg-transparent text-[12px] font-medium text-[#111111] focus-visible:outline-none cursor-pointer"
+              >
+                {SUPPORTED_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.nativeName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Challenge Mode Segmented Control */}
+          <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f5f5f3] p-1">
+            {(
+              [
+                { id: 'solo', label: 'Solo Flow' },
+                { id: 'after_round', label: 'After-Round Q' },
+                { id: 'live_interrupt', label: 'Live Challenge' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setChallengeMode(opt.id)}
+                className={`px-2.5 py-1 rounded-full text-[11.5px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                  challengeMode === opt.id
+                    ? 'bg-white text-[#111111] shadow-xs'
+                    : 'text-[#6f6f6f] hover:text-[#111111]'
                 }`}
               >
-                {sec < 60 ? `${sec}s` : `${sec / 60}m`}
+                {opt.label}
               </button>
             ))}
           </div>
         </div>
-      </div>
 
-      {/* 2-Column Editorial Studio Stage — Prompt FIRST on Mobile */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-        {/* Track Identity + Expandable Framework Cards (below prompt on mobile, left on desktop) */}
-        <aside className="order-2 lg:order-1 lg:col-span-4 space-y-4">
-          <div className="card-taffy bg-white p-5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[11px] font-semibold uppercase tracking-wider text-[#2563eb]">
-                Active Track
-              </span>
-              <span className="text-[11.5px] font-medium text-[#6f6f6f]">
-                {promptItems.length} prompts
-              </span>
-            </div>
-            <h2 className="text-[22px] font-semibold tracking-[-0.03em] text-[#111111] leading-tight">
-              {trackObj.shortLabel}
-            </h2>
-            <p className="text-[13px] text-[#6f6f6f] leading-relaxed">{trackObj.desc}</p>
-          </div>
+        {/* Clear Action Footer */}
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => {
+              setCalibratedStream(null);
+              setPhase('live');
+            }}
+            className="py-1.5 text-[12.5px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer text-center sm:text-left"
+          >
+            Audio-only (no camera) →
+          </button>
 
-          <div className="space-y-2">
-            <p className="text-[12px] font-semibold text-[#6f6f6f] px-1">
-              Recommended structure · <span className="text-[#2563eb]">{recommendedFramework}</span>
-            </p>
-            {(['STAR', 'PREP', 'PPF'] as const).map((fw) => {
-              const isExpanded = expandedFramework === fw;
-              const isSelected = selectedFramework === fw;
-              const isRec = recommendedFramework === fw;
-              const details = FRAMEWORK_DETAILS[fw];
-
-              return (
-                <div
-                  key={fw}
-                  className={`rounded-2xl bg-white border transition-all ${
-                    isSelected
-                      ? 'border-[#2563eb]/45 shadow-[0_2px_10px_rgba(37,99,235,0.06)]'
-                      : 'border-[#1111110d]'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedFramework(fw);
-                      setExpandedFramework(isExpanded ? null : fw);
-                    }}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-2 cursor-pointer text-left"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-[14px] font-bold tracking-tight ${
-                          isSelected ? 'text-[#2563eb]' : 'text-[#111111]'
-                        }`}
-                      >
-                        {fw}
-                      </span>
-                      {isRec && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#e1f0e7] text-[10.5px] font-semibold text-[#047857]">
-                          Best fit
-                        </span>
-                      )}
-                    </div>
-                    <ChevronDown
-                      className={`w-4 h-4 text-[#6f6f6f] transition-transform ${
-                        isExpanded ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-
-                  {isExpanded && (
-                    <div className="px-4 pb-3.5 pt-1 border-t border-[#11111108] space-y-1.5">
-                      <p className="text-[11.5px] font-medium text-[#6f6f6f]">{details.description}</p>
-                      <div className="space-y-1 pt-0.5">
-                        {details.steps.map((s) => (
-                          <div key={s.label} className="text-[12px] leading-snug">
-                            <span className="font-semibold text-[#111111]">{s.label}</span>{' '}
-                            <span className="text-[#2563eb] font-medium">({s.time})</span>:{' '}
-                            <span className="text-[#6f6f6f]">{s.tip}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </aside>
-
-        {/* Prompt Stage (FIRST on mobile, right 8 cols on desktop) */}
-        <div className="order-1 lg:order-2 lg:col-span-8 card-taffy bg-white p-4 sm:p-8 space-y-5 sm:space-y-6">
-          {/* Top Bar: Category Pill + Browse/Custom */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <span className="px-3.5 py-1 rounded-full bg-[#e1f0e7] text-[12px] font-semibold text-[#047857] inline-flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              {customPrompt ? 'Custom / Selected Topic' : activePromptItem.category}
-            </span>
-
-            <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-[#6f6f6f]">
-              <button
-                type="button"
-                onClick={() => setShowBrowseModal(true)}
-                className="px-2.5 py-1.5 rounded-full hover:bg-[#f5f5f3] hover:text-[#111111] inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                Browse ({promptItems.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsCustomEditorOpen((o) => !o)}
-                className={`px-2.5 py-1.5 rounded-full hover:bg-[#f5f5f3] inline-flex items-center gap-1.5 cursor-pointer ${
-                  isCustomEditorOpen ? 'text-[#2563eb]' : 'hover:text-[#111111]'
-                }`}
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                Custom
-              </button>
-            </div>
-          </div>
-
-          {isCustomEditorOpen && (
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <input
-                type="text"
-                value={customPrompt}
-                onChange={(e) => setCustomPrompt(e.target.value)}
-                placeholder="Type any movie, book, interview question, or free topic..."
-                className="flex-1 rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[14px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
-              />
-              <div className="flex items-center gap-2">
-                {customPrompt && (
-                  <button
-                    type="button"
-                    onClick={() => setCustomPrompt('')}
-                    className="pill-taffy px-3.5 py-2 text-[12.5px] font-medium text-[#6f6f6f] cursor-pointer"
-                  >
-                    Reset
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setIsCustomEditorOpen(false)}
-                  className="btn-taffy-dark !px-5 !py-2.5 !text-[13px]"
-                >
-                  Lock topic
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Clean 3-Row Prompt Stage */}
-          <div className="rounded-[24px] bg-[#fafaf8] border border-[#11111108] px-5 sm:px-9 py-6 space-y-3.5 text-center">
-            {!customPrompt && promptItems.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setPromptIndex(prevIdx)}
-                className="block w-full text-[13px] sm:text-[14px] text-[#9a9a9a] hover:text-[#6f6f6f] line-clamp-2 transition-opacity cursor-pointer"
-              >
-                {prevPromptItem.topic}
-              </button>
-            )}
-
-            <div className="border-y border-[#11111110] py-5 px-1 min-h-[126px] sm:min-h-[144px] flex items-center justify-center overflow-hidden">
-              <h3
-                ref={promptReelRef}
-                className="text-[20px] sm:text-[23px] md:text-[26px] font-semibold tracking-[-0.03em] leading-[1.26] text-[#111111] break-words will-change-transform"
-              >
-                “{rollingTopic || effectiveTopic}”
-              </h3>
-            </div>
-
-            {!customPrompt && promptItems.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setPromptIndex(nextIdx)}
-                className="block w-full text-[13px] sm:text-[14px] text-[#9a9a9a] hover:text-[#6f6f6f] line-clamp-2 transition-opacity cursor-pointer"
-              >
-                {nextPromptItem.topic}
-              </button>
-            )}
-          </div>
-
-          {/* Collapsible Coach Hint */}
-          <div className="text-center">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setShowHint((h) => !h)}
-              className="px-3 py-1.5 rounded-full text-[12.5px] font-medium text-[#2563eb] hover:bg-[#eff6ff] cursor-pointer"
+              onClick={handleShufflePrompt}
+              className="pill-taffy !px-4 sm:!px-5 !py-2.5 !text-[13px] font-semibold text-[#111111] hover:border-[#2563eb] hover:text-[#2563eb] cursor-pointer gap-2 justify-center"
             >
-              {showHint ? 'Hide coaching cue' : 'Show coaching cue'}
+              <Shuffle className={`w-3.5 h-3.5 ${isShuffling ? 'animate-spin' : ''}`} />
+              Shuffle
             </button>
-            {showHint && (
-              <p className="mt-2 text-[13.5px] text-[#4b5563] bg-[#eff6ff]/70 border border-[#bfdbfe] rounded-2xl px-4 py-2.5 max-w-[540px] mx-auto">
-                {effectiveHint}
-              </p>
-            )}
-          </div>
 
-          {/* Opt-In Follow-Up Challenge Mode Selector (default: Solo Flow — no unwanted interruptions) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl bg-[#fafaf8] border border-[#11111108] px-4 py-3">
-            <div className="min-w-0">
-              <p className="text-[12px] font-semibold text-[#111111]">Sparkyyy Follow-ups</p>
-              <p className="text-[11.5px] text-[#6f6f6f]">
-                {challengeMode === 'solo'
-                  ? 'Zero interruptions — calm solo speaking.'
-                  : challengeMode === 'after_round'
-                  ? 'Sparkyyy asks 1 relevant follow-up on what you said after you finish.'
-                  : 'Sparkyyy chimes in mid-pause with a sharp follow-up question.'}
-              </p>
-            </div>
-            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#1111110d] shrink-0 self-start sm:self-center">
-              {(
-                [
-                  { id: 'solo', label: 'Solo Flow' },
-                  { id: 'after_round', label: 'After-Round Q' },
-                  { id: 'live_interrupt', label: 'Live Challenge' },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setChallengeMode(opt.id)}
-                  className={`px-2.5 sm:px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    challengeMode === opt.id
-                      ? 'bg-[#111111] text-white'
-                      : 'text-[#6f6f6f] hover:text-[#111111]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Single Primary CTA + Shuffle */}
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#1111110a]">
             <button
               type="button"
-              onClick={() => {
-                setCalibratedStream(null);
-                setPhase('live');
-              }}
-              className="py-1.5 text-[12.5px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer text-center sm:text-left"
+              onClick={() => setPhase('calibrating')}
+              className="btn-brilliant-primary !px-5 sm:!px-6 !py-2.5 !text-[13.5px] sm:!text-[14px] justify-center whitespace-nowrap"
             >
-              Timer-only (no camera) →
+              <Play className="w-4 h-4 shrink-0" />
+              Start Practice
             </button>
-
-            <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleShufflePrompt}
-                className="pill-taffy !px-4 sm:!px-5 !py-2.5 !text-[13.5px] font-semibold text-[#111111] hover:border-[#2563eb] hover:text-[#2563eb] cursor-pointer gap-2 justify-center"
-              >
-                <Shuffle className={`w-3.5 h-3.5 ${isShuffling ? 'animate-spin' : ''}`} />
-                Shuffle
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPhase('calibrating')}
-                className="btn-brilliant-primary !px-4 sm:!px-6 !py-2.5 !text-[13.5px] sm:!text-[14px] justify-center whitespace-nowrap"
-              >
-                <Play className="w-4 h-4 shrink-0" />
-                Start Practice
-              </button>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Quiet Micro-Drills Row */}
-      <div className="pt-2 space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <span className="text-[13px] font-semibold text-[#4b5563] inline-flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-[#f28c38]" /> Focused 30–45s micro-drills
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Quiet Quick Warm-Up Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <span className="text-[12px] font-medium text-[#6f6f6f] inline-flex items-center gap-1.5">
+          <Zap className="w-3.5 h-3.5 text-[#f28c38]" /> Quick 30–45s drills:
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
           {MICRO_DRILLS.map((drill) => (
             <button
               key={drill.id}
               type="button"
+              title={drill.hint}
               onClick={() => handleLaunchMicroDrill(drill)}
-              className="rounded-2xl bg-white hover:bg-[#eff6ff]/60 border border-[#1111110c] hover:border-[#2563eb]/40 p-4 text-left transition-all cursor-pointer"
+              className="px-3 py-1.5 rounded-full bg-white border border-[#1111110f] hover:border-[#2563eb]/40 hover:bg-[#eff6ff]/60 text-[12px] font-medium text-[#111111] cursor-pointer transition-colors"
             >
-              <p className="text-[13.5px] font-semibold text-[#111111]">{drill.title}</p>
-              <p className="text-[12px] text-[#6f6f6f] mt-1 line-clamp-2">{drill.hint}</p>
+              {drill.title}
             </button>
           ))}
         </div>

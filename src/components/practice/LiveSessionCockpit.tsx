@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
+  ArrowLeft,
   Eye,
   LayoutGrid,
   Mic,
@@ -58,6 +59,7 @@ interface LiveSessionCockpitProps {
   userProblems: string[];
   allowServerGroq: boolean;
   challengeMode?: ChallengeMode;
+  onExitSession?: () => void;
   onFinishSession: (output: LiveSessionOutput) => void;
 }
 
@@ -79,6 +81,7 @@ export default function LiveSessionCockpit({
   userProblems,
   allowServerGroq,
   challengeMode = 'solo',
+  onExitSession,
   onFinishSession,
 }: LiveSessionCockpitProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -641,67 +644,88 @@ export default function LiveSessionCockpit({
   const activeProblemCue =
     PROBLEM_OPTIONS.find((p) => userProblems.includes(p.id))?.cue || 'Steady lens focus';
 
+  const wordCount = `${transcript} ${interimTranscript}`.trim().split(/\s+/).filter(Boolean).length;
+  const micBarPct =
+    currentVolumeDb !== null ? Math.max(8, Math.min(100, Math.round(((currentVolumeDb + 60) / 55) * 100))) : 0;
+
   return (
-    <div className="max-w-[980px] mx-auto space-y-5">
-      {/* Calm Control Header */}
-      <div className="bg-white rounded-[24px] border border-[#1111110d] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto sm:flex-1">
-          <span className="px-3 sm:px-3.5 py-1.5 rounded-full bg-[#111111] text-white font-mono text-[12.5px] sm:text-[13px] font-semibold shrink-0">
+    <div className="max-w-[1000px] mx-auto space-y-4">
+      {/* Minimal Top Studio Bar */}
+      <div className="bg-white rounded-[20px] border border-[#1111110f] px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {onExitSession && (
+            <button
+              type="button"
+              onClick={onExitSession}
+              aria-label="Exit practice session"
+              className="w-8 h-8 rounded-full bg-[#f5f4f2] hover:bg-[#eae8e4] flex items-center justify-center text-[#111111] cursor-pointer shrink-0 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111111] text-white font-mono text-[12.5px] font-semibold tabular-nums shrink-0">
+            <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse" />
             {fmtTime(elapsedSeconds)} / {fmtTime(targetSeconds)}
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2563eb] truncate">
-              {trackLabel} · {frameworkName}
-            </p>
-            <p className="text-[13.5px] sm:text-[14px] font-medium text-[#111111] truncate max-w-full sm:max-w-[340px]">
-              “{topicPrompt}”
-            </p>
-          </div>
+          <span className="hidden sm:inline text-[12.5px] font-medium text-[#6f6f6f] truncate">
+            {trackLabel} · {frameworkName}
+          </span>
         </div>
 
-        {/* Measured Sensor Pills */}
-        <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium text-[#4b5563]">
-          <span className="pill-taffy px-3 py-1.5 gap-1.5">
+        {/* Quiet Inline Telemetry Readout */}
+        <div className="hidden md:flex items-center gap-3 text-[12.5px] font-medium text-[#4b5563] tabular-nums">
+          <span className="inline-flex items-center gap-1.5">
             <Activity className="w-3.5 h-3.5 text-[#2563eb]" />
             {currentWpm > 0 ? `${currentWpm} WPM` : 'Listening'}
           </span>
           {currentVolumeDb !== null && (
-            <span className="pill-taffy px-3 py-1.5 gap-1.5">
-              <Volume2 className="w-3.5 h-3.5 text-[#059669]" />
-              {currentVolumeDb} dB{currentPitchHz > 0 ? ` · ${currentPitchHz} Hz` : ''}
-            </span>
+            <>
+              <span className="text-[#11111120]">|</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Volume2 className="w-3.5 h-3.5 text-[#059669]" />
+                {currentVolumeDb} dB{currentPitchHz > 0 ? ` · ${currentPitchHz} Hz` : ''}
+              </span>
+            </>
           )}
-          <span className="pill-taffy px-3 py-1.5 gap-1.5">
-            <Eye className="w-3.5 h-3.5 text-[#2563eb]" />
-            {isFaceDetected ? `${Math.round(eyeContactRatio * 100)}% Gaze` : 'No cam'}
-          </span>
           {isFaceDetected && (
-            <span className="pill-taffy px-3 py-1.5 gap-1.5">
-              <UserCheck className="w-3.5 h-3.5 text-[#059669]" />
-              {Math.round(postureScore * 100)}% Posture
-            </span>
+            <>
+              <span className="text-[#11111120]">|</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Eye className="w-3.5 h-3.5 text-[#2563eb]" />
+                {Math.round(eyeContactRatio * 100)}% Gaze
+              </span>
+              <span className="text-[#11111120]">|</span>
+              <span className="inline-flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-[#059669]" />
+                {Math.round(postureScore * 100)}% Posture
+              </span>
+            </>
           )}
         </div>
 
         {/* Studio Actions */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 ml-auto sm:ml-0">
           <button
             type="button"
             onClick={() => setIsSplitScreen((s) => !s)}
-            className={`pill-taffy px-3 py-1.5 text-[12px] font-medium cursor-pointer gap-1.5 ${
-              isSplitScreen ? 'bg-[#111111] text-white' : 'text-[#111111]'
+            className={`px-3 py-1.5 rounded-full text-[12px] font-medium cursor-pointer inline-flex items-center gap-1.5 border transition-colors ${
+              isSplitScreen
+                ? 'bg-[#111111] text-white border-[#111111]'
+                : 'bg-[#fafaf8] text-[#111111] border-[#11111112] hover:bg-[#f2f1ee]'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            {isSplitScreen ? 'Mirror' : 'Transcript'}
+            <span className="hidden sm:inline">{isSplitScreen ? 'Hide Transcript' : 'Transcript'}</span>
           </button>
 
           {hasVideoTrack && (
             <button
               type="button"
               onClick={() => setShowDebugVision((v) => !v)}
-              className={`pill-taffy px-3 py-1.5 text-[12px] font-medium cursor-pointer ${
-                showDebugVision ? 'border-[#2563eb] text-[#2563eb] bg-[#eff6ff]' : 'text-[#6f6f6f]'
+              className={`px-3 py-1.5 rounded-full text-[12px] font-medium cursor-pointer border transition-colors ${
+                showDebugVision
+                  ? 'border-[#2563eb]/40 text-[#2563eb] bg-[#eff6ff]'
+                  : 'bg-[#fafaf8] border-[#11111112] text-[#6f6f6f]'
               }`}
             >
               Mesh
@@ -712,7 +736,7 @@ export default function LiveSessionCockpit({
             type="button"
             onClick={() => setSoundEnabled((s) => !s)}
             aria-label={soundEnabled ? 'Mute cue sounds' : 'Unmute cue sounds'}
-            className="w-8 h-8 rounded-full bg-[#f5f5f3] flex items-center justify-center text-[#111111] cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#f5f4f2] hover:bg-[#eae8e4] flex items-center justify-center text-[#111111] cursor-pointer transition-colors"
           >
             {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
@@ -721,49 +745,61 @@ export default function LiveSessionCockpit({
             type="button"
             disabled={sessionStage === 'probing'}
             onClick={() => void handleFinish()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#ef4444] hover:bg-[#dc2626] disabled:opacity-60 text-white px-5 py-2 text-[13px] font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#ef4444] hover:bg-[#dc2626] disabled:opacity-60 text-white px-4 sm:px-5 py-2 text-[13px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
           >
-            <StopCircle className="w-4 h-4" />
+            <StopCircle className="w-4 h-4 shrink-0" />
             <span>
               {sessionStage === 'probing'
-                ? 'Sparkyyy thinking...'
+                ? 'Thinking...'
                 : sessionStage === 'rebuttal'
-                ? 'Finish & Score Both'
+                ? 'Finish & Score'
                 : challengeMode === 'after_round' && !followUpTriggeredRef.current
-                ? 'Done · Ask Follow-up →'
+                ? 'Done · Follow-up →'
                 : 'Finish & Analyze'}
             </span>
           </button>
         </div>
       </div>
 
-      {/* Sparkyyy Follow-Up Challenge Card OR Live Coach Nudge */}
+      {/* Full Readable Topic + Subtle Structure Cue Strip */}
+      <div className="bg-white rounded-[20px] border border-[#1111110f] px-4 sm:px-6 py-4 space-y-2.5">
+        <p className="text-[16px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#111111] leading-snug">
+          “{topicPrompt}”
+        </p>
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-[#6f6f6f] ${captionFadeClass}`}>
+          {cues.map((cue, idx) => (
+            <span key={cue} className="inline-flex items-center gap-1.5">
+              <span className="w-4 h-4 rounded-full bg-[#eff6ff] text-[#2563eb] text-[10.5px] font-bold flex items-center justify-center shrink-0">
+                {idx + 1}
+              </span>
+              <span>{cue}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Sparkyyy Follow-Up Challenge Card OR Sleek Live Cue */}
       {sessionStage === 'probing' ? (
-        <div className="rounded-2xl bg-[#111111] text-white px-5 py-4 flex items-center justify-between gap-4">
+        <div className="rounded-2xl bg-[#111111] text-white px-5 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <SparkyyyMascot size={38} mood="wave" />
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#60a5fa]">
-                Sparkyyy Follow-up
-              </p>
-              <p className="text-[14px] font-medium text-white">
-                Listening closely to what you just claimed — crafting your follow-up...
-              </p>
-            </div>
+            <SparkyyyMascot size={36} mood="wave" />
+            <p className="text-[13.5px] font-medium text-white">
+              Listening closely to your claim — crafting your follow-up...
+            </p>
           </div>
-          <div className="w-5 h-5 rounded-full border-2 border-[#60a5fa] border-t-transparent animate-spin shrink-0" />
+          <div className="w-4 h-4 rounded-full border-2 border-[#60a5fa] border-t-transparent animate-spin shrink-0" />
         </div>
       ) : sessionStage === 'rebuttal' && activeFollowUp ? (
-        <div className="rounded-2xl bg-[#111111] text-white p-4 sm:p-5 space-y-3 border border-[#2563eb]/40 shadow-sm">
+        <div className="rounded-2xl bg-[#111111] text-white p-4 sm:p-5 space-y-3 border border-[#2563eb]/40">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0 flex-1">
-              <SparkyyyMascot size={40} mood={ttsPlaying ? 'wave' : 'alert'} />
+              <SparkyyyMascot size={38} mood={ttsPlaying ? 'wave' : 'alert'} />
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full bg-[#2563eb] text-[10.5px] font-bold uppercase tracking-wider text-white">
                     Heard: “{activeFollowUp.quotedClaim}”
                   </span>
-                  <span className="text-[11.5px] font-mono text-[#60a5fa]">
+                  <span className="text-[11.5px] font-mono text-[#60a5fa] tabular-nums">
                     {rebuttalRemaining}s defense
                   </span>
                 </div>
@@ -777,7 +813,7 @@ export default function LiveSessionCockpit({
             <button
               type="button"
               onClick={() => void finalizeAndSubmit()}
-              className="pill-taffy !bg-white/10 !border-white/15 !text-white px-3.5 py-1.5 text-[12px] font-semibold hover:!bg-white/20 cursor-pointer shrink-0"
+              className="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-white text-[12px] font-semibold hover:bg-white/20 cursor-pointer shrink-0"
             >
               Skip &amp; Get Report →
             </button>
@@ -785,17 +821,17 @@ export default function LiveSessionCockpit({
         </div>
       ) : (
         <div
-          className={`rounded-2xl border px-4 sm:px-5 py-3 space-y-2 ${
+          className={`rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 ${
             currentTip.type === 'positive'
-              ? 'bg-[#e1f0e7]/80 border-[#10b981]/25 text-[#065f46]'
+              ? 'bg-[#e1f0e7]/75 border-[#10b981]/25 text-[#065f46]'
               : currentTip.type === 'prompt'
               ? 'bg-[#eff6ff] border-[#2563eb]/25 text-[#1e3a8a]'
               : 'bg-[#fef2f2] border-[#fecaca] text-[#991b1b]'
           }`}
         >
-          <div className="flex items-center gap-3 text-[13.5px] font-semibold">
+          <div className="flex items-center gap-2.5 text-[13px] font-medium min-w-0 flex-1">
             <SparkyyyMascot
-              size={34}
+              size={30}
               mood={
                 currentTip.type === 'corrective'
                   ? 'alert'
@@ -804,113 +840,151 @@ export default function LiveSessionCockpit({
                   : 'wave'
               }
             />
-            <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase tracking-wider opacity-70 block">
-                Sparkyyy Live Cue
-              </span>
-              <span>{currentTip.text}</span>
-            </div>
+            <span className="leading-snug">{currentTip.text}</span>
           </div>
           {currentTip.suggestedWords && (
-            <p className="rounded-xl bg-white/90 px-3.5 py-2 text-[13px] font-medium text-[#111111]">
+            <span className="rounded-xl bg-white/85 px-3 py-1 text-[12.5px] font-medium text-[#111111]">
               {currentTip.suggestedWords}
-            </p>
+            </span>
           )}
         </div>
       )}
 
-      {/* Main Live Video & Guided Stage */}
-      <div className={`grid grid-cols-1 gap-5 ${isSplitScreen ? 'lg:grid-cols-12' : ''}`}>
-        <div
-          className={`relative rounded-[28px] bg-[#121214] text-white overflow-hidden min-h-[380px] sm:min-h-[450px] flex flex-col justify-between p-5 sm:p-6 border border-[#111111] ${
-            isSplitScreen ? 'lg:col-span-7' : ''
-          }`}
-        >
-          {hasVideoTrack && (
-            <>
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="absolute inset-0 w-full h-full object-cover"
-                style={{ transform: 'scaleX(-1)' }}
-              />
-              <canvas
-                ref={canvasRef}
-                className="absolute inset-0 w-full h-full pointer-events-none"
-                style={{ transform: 'scaleX(-1)', display: showDebugVision ? 'block' : 'none' }}
-              />
-            </>
-          )}
+      {/* Main Live Stage (Camera Mirror OR Clean Audio Studio) */}
+      <div className={`grid grid-cols-1 gap-4 ${isSplitScreen ? 'lg:grid-cols-12' : ''}`}>
+        {hasVideoTrack ? (
+          <div
+            className={`relative rounded-[24px] bg-[#141518] text-white overflow-hidden min-h-[420px] sm:min-h-[490px] flex flex-col justify-between p-4 sm:p-5 border border-[#111111] ${
+              isSplitScreen ? 'lg:col-span-7' : ''
+            }`}
+          >
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{ transform: 'scaleX(-1)' }}
+            />
+            <canvas
+              ref={canvasRef}
+              className="absolute inset-0 w-full h-full pointer-events-none"
+              style={{ transform: 'scaleX(-1)', display: showDebugVision ? 'block' : 'none' }}
+            />
 
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md text-[12px] font-medium">
-              <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse" />
-              {getLanguageConfig(lang).nativeName}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md text-[12px] font-medium text-[#34d399]">
-              <Shield className="w-3.5 h-3.5" /> Video processed locally
-            </span>
-          </div>
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-[12px] font-medium">
+                {getLanguageConfig(lang).nativeName}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-[12px] font-medium text-[#34d399]">
+                <Shield className="w-3.5 h-3.5" /> Local vision
+              </span>
+            </div>
 
-          <div className={`relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3 my-4 ${captionFadeClass}`}>
-            {cues.map((cue, idx) => (
-              <div
-                key={cue}
-                className="rounded-2xl bg-black/55 backdrop-blur-md px-4 py-3 text-[13px] text-white/95 border border-white/10"
-              >
-                <span className="text-[#60a5fa] font-semibold mr-2">0{idx + 1}</span>
-                {cue}
-              </div>
-            ))}
-          </div>
-
-          <div className="relative z-10 space-y-2.5">
-            <div className="rounded-2xl bg-black/80 backdrop-blur-md border border-white/15 p-4 space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-white/65">
-                <span className="inline-flex items-center gap-1.5 text-[#60a5fa] font-semibold">
-                  <Mic className="w-3 h-3" /> Live Prompter
+            <div className="relative z-10 rounded-2xl bg-black/72 backdrop-blur-md border border-white/15 px-4 py-3 space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-medium text-white/65">
+                <span className="inline-flex items-center gap-1.5 text-[#93c5fd]">
+                  <Mic className="w-3 h-3" /> Live Captions
                 </span>
-                <span>
-                  {transcript.split(/\s+/).filter(Boolean).length} words · {liveFillersCount} fillers
+                <span className="tabular-nums">
+                  {wordCount} words · {liveFillersCount} fillers · {activeProblemCue}
                 </span>
               </div>
-              <p className="text-[14.5px] leading-relaxed text-white min-h-[24px]">
+              <p className="text-[14.5px] leading-relaxed text-white min-h-[22px]">
                 {transcript || interimTranscript ? (
                   <>
                     <span className="text-white/90">
                       {transcript.split(/\s+/).filter(Boolean).slice(-18).join(' ')}{' '}
                     </span>
                     {interimTranscript && (
-                      <span className="bg-[#2563eb] text-white font-semibold px-2 py-0.5 rounded-md">
+                      <span className="bg-[#2563eb] text-white font-semibold px-1.5 py-0.5 rounded">
                         {interimTranscript}
                       </span>
                     )}
                   </>
                 ) : (
-                  <span className="text-white/55 italic">
+                  <span className="text-white/60 italic">
                     {!speechSupported || recognitionError === 'network' || recognitionError === 'service-not-allowed'
-                      ? 'Live browser captions unavailable here — recording your audio for Groq Whisper transcription on finish...'
+                      ? 'Live browser captions unavailable here — recording audio for Groq Whisper on finish...'
+                      : recognitionError === 'not-allowed' || recognitionError === 'audio-capture'
+                      ? 'Enable microphone access so Whisper can transcribe your answer.'
+                      : 'Speak aloud — live captions and pace appear here...'}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+        ) : (
+          /* Audio-Only Studio Stage (Calm, Bright, Uncluttered) */
+          <div
+            className={`rounded-[24px] bg-white border border-[#1111110f] shadow-[0_12px_36px_-18px_rgba(17,17,17,0.1)] p-5 sm:p-7 min-h-[320px] flex flex-col justify-between gap-6 ${
+              isSplitScreen ? 'lg:col-span-7' : ''
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-[12.5px] font-medium text-[#4b5563]">
+                <span className="px-3 py-1 rounded-full bg-[#f5f4f2] text-[#111111] font-medium">
+                  {getLanguageConfig(lang).nativeName}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[#047857] font-medium">
+                  <Mic className="w-3.5 h-3.5" />
+                  {hasMicStream ? 'Audio recording · Whisper ready' : 'Guided timer mode'}
+                </span>
+              </div>
+
+              {hasMicStream && (
+                <div className="flex items-center gap-2 text-[12px] text-[#6f6f6f]">
+                  <span>Mic</span>
+                  <div className="w-16 h-1.5 rounded-full bg-[#f1f1ef] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#10b981] transition-all duration-100"
+                      style={{ width: `${micBarPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 rounded-2xl bg-[#fafaf8] border border-[#11111108] p-5 sm:p-6 flex flex-col justify-center">
+              <p className="text-[16px] sm:text-[18px] leading-[1.65] text-[#111111]">
+                {transcript || interimTranscript ? (
+                  <>
+                    <span>{transcript} </span>
+                    {interimTranscript && (
+                      <span className="bg-[#eff6ff] text-[#1d4ed8] font-medium px-1.5 py-0.5 rounded">
+                        {interimTranscript}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-[#6f6f6f] italic text-[15px]">
+                    {!speechSupported || recognitionError === 'network' || recognitionError === 'service-not-allowed'
+                      ? 'Live browser captions unavailable here — recording your audio for Groq Whisper transcription on finish.'
                       : recognitionError === 'not-allowed' || recognitionError === 'audio-capture'
                       ? 'Microphone permission needed — enable mic access so Whisper can transcribe your answer.'
-                      : 'Speak aloud — captions and filler telemetry appear in real time...'}
+                      : 'Speak naturally — your words, pacing, and filler count update in real time.'}
                   </span>
                 )}
               </p>
             </div>
 
-            <div className="flex items-center justify-between text-[12px] text-white/75 px-1">
-              <span>Focus cue: {activeProblemCue}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6f6f6f] tabular-nums">
+              <span>Focus: {activeProblemCue}</span>
+              <span>
+                {wordCount} words · {liveFillersCount} fillers
+                {currentWpm > 0 ? ` · ${currentWpm} WPM` : ''}
+              </span>
             </div>
           </div>
-        </div>
+        )}
 
         {isSplitScreen && (
-          <div className="lg:col-span-5 bg-white rounded-[28px] border border-[#1111110d] p-6 flex flex-col justify-between max-h-[460px]">
+          <div className="lg:col-span-5 bg-white rounded-[24px] border border-[#1111110f] p-5 sm:p-6 flex flex-col justify-between max-h-[490px]">
             <div className="flex items-center justify-between pb-3 border-b border-[#1111110a]">
               <span className="text-[13.5px] font-semibold text-[#111111]">Full Live Transcript</span>
-              <span className="text-[12px] font-medium text-[#2563eb]">{liveFillersCount} fillers</span>
+              <span className="text-[12px] font-medium text-[#2563eb] tabular-nums">
+                {wordCount}w · {liveFillersCount} fillers
+              </span>
             </div>
             <div className="flex-1 overflow-y-auto py-4 text-[14.5px] leading-[1.7] text-[#111111]">
               {transcript || interimTranscript ? (
