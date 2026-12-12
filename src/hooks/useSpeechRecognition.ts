@@ -31,6 +31,7 @@ export function useSpeechRecognition(lang: string = 'en-IN') {
   const [liveFillersCount, setLiveFillersCount] = useState(0);
   const [secondsSinceLastWord, setSecondsSinceLastWord] = useState(0);
   const [isSupported, setIsSupported] = useState(true);
+  const [recognitionError, setRecognitionError] = useState<string | null>(null);
 
   const transcriptRef = useRef('');
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
@@ -38,6 +39,7 @@ export function useSpeechRecognition(lang: string = 'en-IN') {
   const startTimeRef = useRef(0);
   const lastSpokenTimestampRef = useRef(0);
   const keepAliveRef = useRef(false);
+  const networkRetriesRef = useRef(0);
 
   useEffect(() => {
     lastSpokenTimestampRef.current = Date.now();
@@ -74,11 +76,14 @@ export function useSpeechRecognition(lang: string = 'en-IN') {
 
     recognition.onstart = () => {
       setIsListening(true);
+      setRecognitionError(null);
       if (!startTimeRef.current) startTimeRef.current = Date.now();
       lastSpokenTimestampRef.current = Date.now();
     };
 
     recognition.onresult = (event) => {
+      networkRetriesRef.current = 0;
+      setRecognitionError(null);
       lastSpokenTimestampRef.current = Date.now();
       setSecondsSinceLastWord(0);
 
@@ -131,8 +136,19 @@ export function useSpeechRecognition(lang: string = 'en-IN') {
     };
 
     recognition.onerror = (event) => {
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      if (
+        event.error === 'not-allowed' ||
+        event.error === 'service-not-allowed' ||
+        event.error === 'audio-capture'
+      ) {
         keepAliveRef.current = false;
+        setRecognitionError(event.error);
+      } else if (event.error === 'network') {
+        networkRetriesRef.current += 1;
+        setRecognitionError('network');
+        if (networkRetriesRef.current >= 2) {
+          keepAliveRef.current = false;
+        }
       }
     };
 
@@ -144,7 +160,7 @@ export function useSpeechRecognition(lang: string = 'en-IN') {
               recognitionRef.current.start();
             } catch {}
           }
-        }, 1000);
+        }, 150);
       } else {
         setIsListening(false);
       }
@@ -155,6 +171,9 @@ export function useSpeechRecognition(lang: string = 'en-IN') {
 
   const startListening = useCallback(() => {
     keepAliveRef.current = true;
+    networkRetriesRef.current = 0;
+    setRecognitionError(null);
+    setInterimTranscript('');
     startTimeRef.current = Date.now();
     lastSpokenTimestampRef.current = Date.now();
     setSecondsSinceLastWord(0);
@@ -211,5 +230,6 @@ export function useSpeechRecognition(lang: string = 'en-IN') {
     stopListening,
     resetTranscript,
     isSupported,
+    recognitionError,
   };
 }

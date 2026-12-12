@@ -1,4 +1,4 @@
-import { csrfHeaders } from '@/lib/csrf-client';
+import { groqApiHeaders } from '@/lib/groq-client';
 
 export interface ContextualNudge {
   directive: string;
@@ -112,7 +112,7 @@ export async function fetchLiveAiNudge(
     const res = await fetch('/api/live-nudge', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: await csrfHeaders({ 'Content-Type': 'application/json' }),
+      headers: await groqApiHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         topic: topicPrompt,
         spoken_text: spokenText,

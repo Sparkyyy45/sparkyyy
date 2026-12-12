@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { csrfHeaders } from '@/lib/csrf-client';
+import { groqApiHeaders } from '@/lib/groq-client';
 
 interface TtsChunk {
   segmentIndex?: number;
@@ -109,7 +109,7 @@ export function useOrpheusPlayer() {
         const res = await fetch('/api/tts', {
           method: 'POST',
           credentials: 'same-origin',
-          headers: await csrfHeaders({ 'Content-Type': 'application/json' }),
+          headers: await groqApiHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             segments: cleanSegments,
             voice: options?.voice || 'troy',

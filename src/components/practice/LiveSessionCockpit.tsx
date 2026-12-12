@@ -19,7 +19,7 @@ import { useOrpheusPlayer } from '@/hooks/useOrpheusPlayer';
 import SparkyyyMascot from '@/components/SparkyyyMascot';
 import { buildInstantContextualNudge, fetchLiveAiNudge } from '@/lib/contextualPrompter';
 import { getLanguageConfig } from '@/lib/languages';
-import { csrfHeaders } from '@/lib/csrf-client';
+import { groqApiHeaders } from '@/lib/groq-client';
 import { sounds } from '@/lib/soundEffects';
 import { PROBLEM_OPTIONS } from '@/lib/sparkyyy-data';
 
@@ -85,6 +85,7 @@ export default function LiveSessionCockpit({
   const [isSplitScreen, setIsSplitScreen] = useState(false);
   const [showDebugVision, setShowDebugVision] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [hasMicStream, setHasMicStream] = useState(Boolean(mediaStream?.getAudioTracks().length));
   const [currentTip, setCurrentTip] = useState<CoachTip>({
     text: 'Deep breath — sunglasses on, own the first sentence!',
     type: 'positive',
@@ -103,6 +104,8 @@ export default function LiveSessionCockpit({
   const triggerFollowUpRef = useRef<(type: 'after_round' | 'live_interruption') => Promise<boolean>>(
     async () => false
   );
+  const finalizeAndSubmitRef = useRef<() => Promise<void>>(async () => {});
+  const activeStreamRef = useRef<MediaStream | null>(mediaStream);
 
   const {
     isPlaying: ttsPlaying,
@@ -144,6 +147,8 @@ export default function LiveSessionCockpit({
     getTimeline,
     startListening,
     stopListening,
+    isSupported: speechSupported,
+    recognitionError,
   } = useSpeechRecognition(lang);
 
   const {
@@ -165,12 +170,47 @@ export default function LiveSessionCockpit({
   } = useAudioAnalyzer();
 
   useEffect(() => {
+    let active = true;
+    let internalMicStream: MediaStream | null = null;
     if (soundEnabled) sounds.playDrillStart();
     startListening();
 
+    const attachAudioAndRecorder = (stream: MediaStream) => {
+      activeStreamRef.current = stream;
+      setHasMicStream(stream.getAudioTracks().length > 0);
+      startAudioAnalysis(stream);
+
+      try {
+        const audioTracks = stream.getAudioTracks();
+        if (audioTracks.length > 0 && typeof MediaRecorder !== 'undefined') {
+          const audioStream = new MediaStream(audioTracks);
+          const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+          const supported = candidates.find((c) => MediaRecorder.isTypeSupported(c)) || '';
+          mimeRef.current = supported || 'audio/webm';
+          let rec: MediaRecorder;
+          try {
+            rec = supported
+              ? new MediaRecorder(audioStream, { mimeType: supported, audioBitsPerSecond: 32_000 })
+              : new MediaRecorder(audioStream, { audioBitsPerSecond: 32_000 });
+          } catch {
+            rec = supported
+              ? new MediaRecorder(audioStream, { mimeType: supported })
+              : new MediaRecorder(audioStream);
+          }
+          chunksRef.current = [];
+          rec.ondataavailable = (ev) => {
+            if (ev.data?.size > 0) chunksRef.current.push(ev.data);
+          };
+          rec.start(1000);
+          recorderRef.current = rec;
+        }
+      } catch {}
+    };
+
     if (mediaStream) {
       const videoEl = videoRef.current;
-      if (videoEl) {
+      const hasVideo = mediaStream.getVideoTracks().some((t) => t.readyState === 'live');
+      if (videoEl && hasVideo) {
         videoEl.muted = true;
         videoEl.volume = 0;
         videoEl.srcObject = mediaStream;
@@ -181,27 +221,27 @@ export default function LiveSessionCockpit({
         if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) startVision();
         else videoEl.addEventListener('loadeddata', startVision, { once: true });
       }
-
-      startAudioAnalysis(mediaStream);
-
-      try {
-        const audioTracks = mediaStream.getAudioTracks();
-        if (audioTracks.length > 0 && typeof MediaRecorder !== 'undefined') {
-          const audioStream = new MediaStream(audioTracks);
-          const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
-          const supported = candidates.find((c) => MediaRecorder.isTypeSupported(c)) || '';
-          mimeRef.current = supported || 'audio/webm';
-          const rec = supported
-            ? new MediaRecorder(audioStream, { mimeType: supported })
-            : new MediaRecorder(audioStream);
-          chunksRef.current = [];
-          rec.ondataavailable = (ev) => {
-            if (ev.data?.size > 0) chunksRef.current.push(ev.data);
-          };
-          rec.start();
-          recorderRef.current = rec;
-        }
-      } catch {}
+      attachAudioAndRecorder(mediaStream);
+    } else if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices
+        .getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        })
+        .then((micStream) => {
+          if (!active) {
+            micStream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          internalMicStream = micStream;
+          attachAudioAndRecorder(micStream);
+        })
+        .catch(() => {
+          // Graceful fallback to pure timer mode if mic is unavailable
+        });
     }
 
     const timer = setInterval(() => {
@@ -209,6 +249,7 @@ export default function LiveSessionCockpit({
     }, 1000);
 
     return () => {
+      active = false;
       clearInterval(timer);
       if (rebuttalTimerRef.current) clearInterval(rebuttalTimerRef.current);
       stopListening();
@@ -219,6 +260,7 @@ export default function LiveSessionCockpit({
           recorderRef.current.stop();
         } catch {}
       }
+      internalMicStream?.getTracks().forEach((t) => t.stop());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mediaStream]);
@@ -315,7 +357,7 @@ export default function LiveSessionCockpit({
       }
     }
 
-    if (secondsSinceLastWord >= 4.0 && elapsedSeconds > 6 && mediaStream && sessionStage === 'speaking') {
+    if (secondsSinceLastWord >= 4.0 && elapsedSeconds > 6 && (mediaStream || hasMicStream) && sessionStage === 'speaking') {
       triggerNudge('stall');
       return;
     }
@@ -379,6 +421,7 @@ export default function LiveSessionCockpit({
     topicPrompt,
     trackLabel,
     mediaStream,
+    hasMicStream,
     allowServerGroq,
     challengeMode,
     sessionStage,
@@ -390,17 +433,19 @@ export default function LiveSessionCockpit({
       return chunksRef.current.length ? new Blob(chunksRef.current, { type: mimeRef.current.split(';')[0] }) : null;
     }
     return new Promise((resolve) => {
+      let settled = false;
       const done = () => {
+        if (settled) return;
+        settled = true;
         resolve(chunksRef.current.length ? new Blob(chunksRef.current, { type: mimeRef.current.split(';')[0] }) : null);
       };
       rec.onstop = done;
       try {
-        rec.requestData?.();
         rec.stop();
       } catch {
         done();
       }
-      setTimeout(done, 450);
+      setTimeout(done, 1500);
     });
   }
 
@@ -419,7 +464,7 @@ export default function LiveSessionCockpit({
       const res = await fetch('/api/follow-up', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: await csrfHeaders({ 'Content-Type': 'application/json' }),
+        headers: await groqApiHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           topic: topicPrompt,
           spoken_text: spokenNow,
@@ -468,7 +513,7 @@ export default function LiveSessionCockpit({
                 clearInterval(rebuttalTimerRef.current);
                 rebuttalTimerRef.current = null;
               }
-              queueMicrotask(() => void finalizeAndSubmit());
+              queueMicrotask(() => void finalizeAndSubmitRef.current());
               return 0;
             }
             return prev - 1;
@@ -489,6 +534,7 @@ export default function LiveSessionCockpit({
 
   useEffect(() => {
     triggerFollowUpRef.current = triggerFollowUpProbe;
+    finalizeAndSubmitRef.current = finalizeAndSubmit;
   });
 
   async function finalizeAndSubmit() {
@@ -504,6 +550,7 @@ export default function LiveSessionCockpit({
     stopVisionTracking();
     stopAudioAnalysis();
     const audioBlob = await stopRecorder();
+    activeStreamRef.current?.getTracks().forEach((t) => t.stop());
     mediaStream?.getTracks().forEach((t) => t.stop());
 
     if (soundEnabled) sounds.playVictoryFanfare();
@@ -589,6 +636,8 @@ export default function LiveSessionCockpit({
       ? 'opacity-30 transition-opacity duration-700'
       : 'opacity-100';
 
+  const hasVideoTrack = Boolean(mediaStream?.getVideoTracks().some((t) => t.readyState === 'live'));
+
   const activeProblemCue =
     PROBLEM_OPTIONS.find((p) => userProblems.includes(p.id))?.cue || 'Steady lens focus';
 
@@ -647,7 +696,7 @@ export default function LiveSessionCockpit({
             {isSplitScreen ? 'Mirror' : 'Transcript'}
           </button>
 
-          {mediaStream && (
+          {hasVideoTrack && (
             <button
               type="button"
               onClick={() => setShowDebugVision((v) => !v)}
@@ -777,7 +826,7 @@ export default function LiveSessionCockpit({
             isSplitScreen ? 'lg:col-span-7' : ''
           }`}
         >
-          {mediaStream && (
+          {hasVideoTrack && (
             <>
               <video
                 ref={videoRef}
@@ -841,7 +890,11 @@ export default function LiveSessionCockpit({
                   </>
                 ) : (
                   <span className="text-white/55 italic">
-                    Speak aloud — captions and filler telemetry appear in real time...
+                    {!speechSupported || recognitionError === 'network' || recognitionError === 'service-not-allowed'
+                      ? 'Live browser captions unavailable here — recording your audio for Groq Whisper transcription on finish...'
+                      : recognitionError === 'not-allowed' || recognitionError === 'audio-capture'
+                      ? 'Microphone permission needed — enable mic access so Whisper can transcribe your answer.'
+                      : 'Speak aloud — captions and filler telemetry appear in real time...'}
                   </span>
                 )}
               </p>

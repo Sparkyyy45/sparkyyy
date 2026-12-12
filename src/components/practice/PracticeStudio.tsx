@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Edit3,
   Globe,
+  KeyRound,
   Play,
   Shuffle,
   Sparkles,
@@ -44,8 +45,51 @@ import {
   TRACK_OPTIONS,
 } from '@/lib/sparkyyy-data';
 import { SUPPORTED_LANGUAGES } from '@/lib/languages';
-import { csrfHeaders } from '@/lib/csrf-client';
+import { getBrowserGroqKey, groqApiHeaders } from '@/lib/groq-client';
 import type { DrillRecord, VocabItem } from '@/lib/appwrite/server';
+
+interface AnalyzeApiResponse {
+  incomplete?: boolean;
+  transcript?: string;
+  wpm?: number;
+  metrics?: {
+    wordCount: number;
+    uniqueWordCount: number;
+    lexicalDiversityPct: number;
+    sentenceCount: number;
+    avgSentenceLength: number;
+    wpm: number;
+    paceLabel: string;
+    hedgeWords: string[];
+  };
+  missingKey?: boolean;
+  invalidKey?: boolean;
+  error?: string;
+  feedback?: {
+    structure_score?: number;
+    articulation_score?: number;
+    persuasion_score?: number;
+    relevance_score?: number;
+    adaptability_score?: number | null;
+    off_topic?: boolean;
+    verdict_headline?: string;
+    score_reasons?: {
+      structure?: string;
+      articulation?: string;
+      persuasion?: string;
+      relevance?: string;
+      adaptability?: string;
+    };
+    filler_words?: string[];
+    sparkyyy_note?: string;
+    strengths?: string[];
+    improvements?: string[];
+    confident_rewrite?: { hook?: string; point?: string; example?: string; close?: string } | null;
+    vocab_upgrades?: { weak: string; strong: string; reason?: string }[];
+    next_drill?: string;
+    media_pick?: { type: string; title: string; why: string } | null;
+  };
+}
 
 interface PracticeStudioProps {
   activeTrackId: string;
@@ -96,6 +140,7 @@ export default function PracticeStudio({
 
   const [calibratedStream, setCalibratedStream] = useState<MediaStream | null>(null);
   const [report, setReport] = useState<PracticeAnalysisResult | null>(null);
+  const [lastSessionOutput, setLastSessionOutput] = useState<LiveSessionOutput | null>(null);
 
   useEffect(() => {
     if (!initialPrompt) return;
@@ -208,6 +253,7 @@ export default function PracticeStudio({
   }
 
   async function handleLiveSessionFinish(output: LiveSessionOutput) {
+    setLastSessionOutput(output);
     setPhase('processing');
 
     const audioUrl = output.audioBlob ? URL.createObjectURL(output.audioBlob) : null;
@@ -217,55 +263,27 @@ export default function PracticeStudio({
         ? Math.round((localWords.length / output.actualDuration) * 60)
         : 0;
 
-    let aiResponse: {
-      incomplete?: boolean;
-      transcript?: string;
-      wpm?: number;
-      metrics?: {
-        wordCount: number;
-        uniqueWordCount: number;
-        lexicalDiversityPct: number;
-        sentenceCount: number;
-        avgSentenceLength: number;
-        wpm: number;
-        paceLabel: string;
-        hedgeWords: string[];
-      };
-      missingKey?: boolean;
-      error?: string;
-      feedback?: {
-        structure_score?: number;
-        articulation_score?: number;
-        persuasion_score?: number;
-        relevance_score?: number;
-        adaptability_score?: number | null;
-        off_topic?: boolean;
-        verdict_headline?: string;
-        score_reasons?: {
-          structure?: string;
-          articulation?: string;
-          persuasion?: string;
-          relevance?: string;
-          adaptability?: string;
-        };
-        filler_words?: string[];
-        sparkyyy_note?: string;
-        strengths?: string[];
-        improvements?: string[];
-        confident_rewrite?: { hook?: string; point?: string; example?: string; close?: string } | null;
-        vocab_upgrades?: { weak: string; strong: string; reason?: string }[];
-        next_drill?: string;
-        media_pick?: { type: string; title: string; why: string } | null;
-      };
-    } | null = null;
+    let aiResponse: AnalyzeApiResponse | null = null;
 
     let keyMissingError: string | undefined;
-    const canAnalyzeWithGroq = Boolean((hasUserGroqKey || hasServerGroqKey) && (output.audioBlob || output.transcript.trim()));
+    let analysisError: string | undefined;
+    const hasActiveGroqKey = Boolean(getBrowserGroqKey() || hasUserGroqKey || hasServerGroqKey);
+    const canAnalyzeWithGroq = Boolean(hasActiveGroqKey && (output.audioBlob || output.transcript.trim()));
 
     if (canAnalyzeWithGroq) {
       try {
         const fd = new FormData();
-        if (output.audioBlob) fd.append('audio', output.audioBlob, 'speech.webm');
+        if (output.audioBlob) {
+          const mime = (output.audioBlob.type || '').toLowerCase();
+          const ext = mime.includes('mp4')
+            ? 'mp4'
+            : mime.includes('ogg')
+            ? 'ogg'
+            : mime.includes('wav')
+            ? 'wav'
+            : 'webm';
+          fd.append('audio', output.audioBlob, `speech.${ext}`);
+        }
         if (output.transcript.trim()) fd.append('spokenTranscript', output.transcript.trim());
         fd.append('prompt', effectiveTopic);
         fd.append('track', trackObj.label);
@@ -283,23 +301,38 @@ export default function PracticeStudio({
         const res = await fetch('/api/analyze', {
           method: 'POST',
           credentials: 'same-origin',
-          headers: await csrfHeaders(),
+          headers: await groqApiHeaders(),
           body: fd,
         });
 
-        const parsed = await res.json();
-        if (res.ok) {
-          aiResponse = parsed;
-        } else if (parsed?.missingKey) {
-          keyMissingError = parsed.error;
-        } else if (parsed?.error) {
-          keyMissingError = parsed.error;
+        const rawText = await res.text();
+        let parsed: Record<string, unknown> | null = null;
+        try {
+          parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
+        } catch {
+          parsed = null;
+        }
+
+        if (res.ok && parsed) {
+          aiResponse = parsed as AnalyzeApiResponse;
+        } else if (res.status === 401 || parsed?.missingKey || parsed?.invalidKey) {
+          keyMissingError =
+            typeof parsed?.error === 'string'
+              ? parsed.error
+              : 'Your Groq API key is missing or invalid. Please check your key.';
+        } else if (res.status === 413) {
+          analysisError = 'Audio recording exceeded upload limit — try a slightly shorter drill.';
+        } else {
+          analysisError =
+            typeof parsed?.error === 'string'
+              ? parsed.error
+              : `Groq analysis failed (HTTP ${res.status}). Please retry.`;
         }
       } catch {
-        keyMissingError = 'Could not reach Groq analysis endpoint.';
+        analysisError = 'Could not reach analysis endpoint. Check your connection and retry.';
       }
-    } else if (!hasUserGroqKey && !hasServerGroqKey) {
-      keyMissingError = 'No Groq API key active yet.';
+    } else if (!hasActiveGroqKey) {
+      keyMissingError = 'No Groq API key active in your browser yet.';
     }
 
     const aiFeedback = aiResponse?.feedback;
@@ -371,6 +404,8 @@ export default function PracticeStudio({
         aiFeedback?.sparkyyy_note ||
         (keyMissingError
           ? `Recorded ${output.actualDuration}s locally. Add your Groq API key to unlock Whisper transcription & AI critique.`
+          : analysisError
+          ? analysisError
           : `No audible speech detected across ${output.actualDuration}s. Enable your microphone and speak aloud for a full report.`),
       createdAt: new Date().toISOString(),
     };
@@ -414,6 +449,7 @@ export default function PracticeStudio({
       aiAnalyzed,
       incomplete,
       keyMissingError,
+      analysisError,
       confidentRewrite: aiFeedback?.confident_rewrite || null,
       vocabUpgrades,
       mediaPick: aiFeedback?.media_pick || null,
@@ -433,7 +469,7 @@ export default function PracticeStudio({
         lang={lang}
         stageMode={userStage}
         userProblems={userProblems}
-        allowServerGroq={hasUserGroqKey || hasServerGroqKey}
+        allowServerGroq={Boolean(getBrowserGroqKey() || hasUserGroqKey || hasServerGroqKey)}
         challengeMode={challengeMode}
         onFinishSession={handleLiveSessionFinish}
       />
@@ -462,17 +498,28 @@ export default function PracticeStudio({
         savedVocabIds={savedVocabIds}
         onSaveVocabUpgrade={onSaveVocabUpgrade}
         onOpenGroqModal={onOpenGroqModal}
+        canAnalyzeNow={Boolean(getBrowserGroqKey() || hasUserGroqKey || hasServerGroqKey)}
+        onRetryAnalysis={
+          lastSessionOutput
+            ? () => {
+                void handleLiveSessionFinish(lastSessionOutput);
+              }
+            : undefined
+        }
         onLaunchNextDrill={(nextPrompt) => {
           setReport(null);
+          setLastSessionOutput(null);
           setCustomPrompt(nextPrompt);
           setPhase('calibrating');
         }}
         onRetrySamePrompt={() => {
           setReport(null);
+          setLastSessionOutput(null);
           setPhase('calibrating');
         }}
         onPracticeAgain={() => {
           setReport(null);
+          setLastSessionOutput(null);
           setPhase('prompter');
           setPromptIndex((i) => i + 1);
           setCustomPrompt('');
@@ -494,6 +541,23 @@ export default function PracticeStudio({
           }}
           onCancel={() => setPhase('prompter')}
         />
+      )}
+
+      {/* Browser BYOK Notice when no Groq key is active */}
+      {!hasUserGroqKey && !hasServerGroqKey && (
+        <div className="rounded-2xl bg-[#fffbeb] border border-[#fde68a] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[12.5px] sm:text-[13px] text-[#92400e]">
+            <strong>Add your Groq API key in this browser</strong> to unlock Whisper transcription &amp; AI scoring (saved locally, never hardcoded).
+          </p>
+          <button
+            type="button"
+            onClick={onOpenGroqModal}
+            className="pill-taffy px-3.5 py-1.5 text-[12px] font-semibold text-[#111111] bg-white hover:bg-[#fafaf8] gap-1.5 cursor-pointer shrink-0"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-[#2563eb]" />
+            Add Groq Key
+          </button>
+        </div>
       )}
 
       {/* Calm Track + Timing Controls */}

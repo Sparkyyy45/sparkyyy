@@ -26,6 +26,12 @@ import SparkyyyMascot from './SparkyyyMascot';
 import PracticeStudio from './practice/PracticeStudio';
 import ProgressOverview from './dashboard/ProgressOverview';
 import { csrfHeaders } from '@/lib/csrf-client';
+import {
+  clearBrowserGroqKey,
+  getBrowserGroqKey,
+  GROQ_KEY_HEADER,
+  setBrowserGroqKey,
+} from '@/lib/groq-client';
 
 const VocabBankSection = dynamic(() => import('./dashboard/VocabBankSection'), {
   loading: () => (
@@ -121,8 +127,10 @@ export default function DashboardWorkspace() {
       let nextState = { ...DEFAULT_STATE };
 
       try {
-        // Scrub any legacy plaintext key from localStorage
-        localStorage.removeItem('sparkyyy_groq_key');
+        const localGroqKey = getBrowserGroqKey();
+        if (localGroqKey && active) {
+          setHasUserGroqKey(true);
+        }
 
         const rawLocal = localStorage.getItem('sparkyyy_profile');
         if (rawLocal) {
@@ -146,13 +154,17 @@ export default function DashboardWorkspace() {
 
         const [meRes, groqRes] = await Promise.all([
           fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' }),
-          fetch('/api/groq/status', { credentials: 'same-origin', cache: 'no-store' }),
+          fetch('/api/groq/status', {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: localGroqKey ? { [GROQ_KEY_HEADER]: localGroqKey } : undefined,
+          }),
         ]);
 
         if (groqRes.ok && active) {
           const groqData = await groqRes.json();
           setHasServerGroqKey(Boolean(groqData?.hasServerKey));
-          setHasUserGroqKey(Boolean(groqData?.hasUserKey));
+          setHasUserGroqKey(Boolean(groqData?.hasUserKey || getBrowserGroqKey()));
         }
 
         if (meRes.ok && active) {
@@ -360,9 +372,10 @@ export default function DashboardWorkspace() {
       });
       const data = await res.json();
       if (data?.valid) {
+        setBrowserGroqKey(trimmed);
         setHasUserGroqKey(true);
         setGroqKeyInput('');
-        setGroqStatus('Verified & stored in an encrypted HttpOnly session cookie.');
+        setGroqStatus('Verified & saved in your browser — Whisper transcription & AI scoring are active.');
       } else {
         setGroqStatus(data?.error || 'Could not verify Groq key.');
       }
@@ -372,6 +385,7 @@ export default function DashboardWorkspace() {
   }
 
   async function handleClearGroqKey() {
+    clearBrowserGroqKey();
     try {
       await fetch('/api/groq/validate', {
         method: 'DELETE',
@@ -381,10 +395,9 @@ export default function DashboardWorkspace() {
     } catch {
       // Ignore network errors on clear
     }
-    localStorage.removeItem('sparkyyy_groq_key');
     setGroqKeyInput('');
     setHasUserGroqKey(false);
-    setGroqStatus('Personal Groq key cleared from server session.');
+    setGroqStatus('Personal Groq key cleared from this browser.');
   }
 
   async function handleLogout() {
@@ -394,7 +407,7 @@ export default function DashboardWorkspace() {
       credentials: 'same-origin',
     });
     localStorage.removeItem('sparkyyy_profile');
-    localStorage.removeItem('sparkyyy_groq_key');
+    clearBrowserGroqKey();
     router.push('/login');
   }
 
@@ -688,6 +701,9 @@ export default function DashboardWorkspace() {
                 title="Configure your personal Groq API key"
               >
                 <KeyRound className="w-3.5 h-3.5" />
+                <span className="sm:hidden">
+                  {userByokActive ? 'Key' : hasServerGroqKey ? 'AI' : 'Add Key'}
+                </span>
                 <span className="hidden sm:inline">
                   {userByokActive ? 'Your Groq Key' : hasServerGroqKey ? 'Groq Active' : 'Add Groq Key'}
                 </span>
@@ -1021,7 +1037,7 @@ export default function DashboardWorkspace() {
                 </div>
               </div>
               <p className="text-[13px] text-[#6f6f6f] leading-relaxed">
-                Paste your own free Groq key (gsk_...) to power Whisper Large v3 Turbo transcription and GPT OSS 120B AI coaching. Encrypted in an HttpOnly server session cookie — never stored in browser storage or exposed in headers.{' '}
+                Paste your own free Groq key (gsk_...) to power Whisper Large v3 Turbo transcription and GPT OSS 120B AI coaching. Saved locally in your browser (never stored in code or on Sparkyyy servers).{' '}
                 <a
                   href="https://console.groq.com/keys"
                   target="_blank"
@@ -1103,7 +1119,7 @@ export default function DashboardWorkspace() {
                     Your Groq API Key
                   </h3>
                   <p className="text-[12px] text-[#6f6f6f]">
-                    Encrypted HttpOnly server cookie · never exposed to JS
+                    Saved locally in your browser · never stored in code or DB
                   </p>
                 </div>
               </div>

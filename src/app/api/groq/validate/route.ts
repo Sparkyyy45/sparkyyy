@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   attachGroqByokCookie,
   clearGroqByokCookie,
+  hasPersistentCookieSecret,
   isHttpsRequest,
   isValidGroqKeyFormat,
 } from '@/lib/groq';
@@ -51,11 +52,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const persistentCookie = hasPersistentCookieSecret();
     const response = NextResponse.json(
-      { valid: true, hasUserKey: true },
+      {
+        valid: true,
+        hasUserKey: true,
+        storageMode: persistentCookie ? 'cookie' : 'browser',
+      },
       { headers: { 'Cache-Control': 'no-store' } }
     );
-    attachGroqByokCookie(response, apiKey, isHttpsRequest(req));
+    if (persistentCookie) {
+      attachGroqByokCookie(response, apiKey, isHttpsRequest(req));
+    } else {
+      clearGroqByokCookie(response, isHttpsRequest(req));
+    }
     return response;
   } catch {
     return NextResponse.json(

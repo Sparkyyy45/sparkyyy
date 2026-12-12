@@ -77,6 +77,7 @@ export interface PracticeAnalysisResult {
   aiAnalyzed: boolean;
   incomplete: boolean;
   keyMissingError?: string;
+  analysisError?: string;
   confidentRewrite?: {
     hook?: string;
     point?: string;
@@ -95,6 +96,8 @@ interface PracticeReportViewProps {
   onPracticeAgain: () => void;
   onRetrySamePrompt?: () => void;
   onLaunchNextDrill?: (nextPrompt: string) => void;
+  onRetryAnalysis?: () => void;
+  canAnalyzeNow?: boolean;
   onOpenGroqModal: () => void;
 }
 
@@ -132,6 +135,8 @@ export default function PracticeReportView({
   onPracticeAgain,
   onRetrySamePrompt,
   onLaunchNextDrill,
+  onRetryAnalysis,
+  canAnalyzeNow,
   onOpenGroqModal,
 }: PracticeReportViewProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -373,7 +378,7 @@ export default function PracticeReportView({
           </div>
         </div>
 
-        {!report.keyMissingError && drillRecord.note && (
+        {!report.keyMissingError && !report.analysisError && drillRecord.note && (
           <div className="rounded-2xl bg-white/8 border border-white/10 px-4 py-3.5 flex items-start gap-3.5 text-[13.5px] sm:text-[14px] text-white/90 leading-relaxed">
             <SparkyyyMascot
               size={38}
@@ -396,7 +401,7 @@ export default function PracticeReportView({
       </div>
 
       {/* Off-Topic Alert Banner */}
-      {report.offTopic && !report.keyMissingError && (
+      {report.offTopic && !report.keyMissingError && !report.analysisError && (
         <div className="rounded-[22px] bg-[#fef2f2] border border-[#fecaca] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-[#dc2626] shrink-0 mt-0.5" />
@@ -412,8 +417,8 @@ export default function PracticeReportView({
         </div>
       )}
 
-      {/* Missing Key / Incomplete Audio Alert */}
-      {(report.keyMissingError || report.incomplete) && (
+      {/* Missing Key / Analysis Error / Incomplete Audio Alert */}
+      {(report.keyMissingError || report.analysisError || report.incomplete) && (
         <div className="rounded-[24px] bg-[#fffbeb] border border-[#fde68a] p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-[#d97706] shrink-0 mt-0.5" />
@@ -421,20 +426,35 @@ export default function PracticeReportView({
               <p className="text-[14px] font-semibold text-[#92400e]">
                 {report.keyMissingError
                   ? 'Add a Groq API key for AI Whisper transcription & topic-relevance grading'
+                  : report.analysisError
+                  ? 'AI transcription or grading could not complete'
                   : 'Too little spoken audio captured for full AI scoring'}
               </p>
-              <p className="text-[13px] text-[#b45309] mt-0.5">{drillRecord.note}</p>
+              <p className="text-[13px] text-[#b45309] mt-0.5">
+                {report.analysisError || report.keyMissingError || drillRecord.note}
+              </p>
             </div>
           </div>
-          {report.keyMissingError && (
-            <button
-              type="button"
-              onClick={onOpenGroqModal}
-              className="pill-taffy px-4 py-2 text-[13px] font-semibold text-[#111111] hover:bg-white gap-1.5 cursor-pointer shrink-0"
-            >
-              <KeyRound className="w-3.5 h-3.5 text-[#2563eb]" /> Add Groq Key
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {report.keyMissingError && (
+              <button
+                type="button"
+                onClick={onOpenGroqModal}
+                className="pill-taffy px-4 py-2 text-[13px] font-semibold text-[#111111] hover:bg-white gap-1.5 cursor-pointer shrink-0"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-[#2563eb]" /> Add Groq Key
+              </button>
+            )}
+            {onRetryAnalysis && (canAnalyzeNow || report.analysisError) && (
+              <button
+                type="button"
+                onClick={onRetryAnalysis}
+                className="btn-brilliant-primary !px-4 !py-2 !text-[13px] gap-1.5 cursor-pointer shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Analyze Recording
+              </button>
+            )}
+          </div>
         </div>
       )}
 

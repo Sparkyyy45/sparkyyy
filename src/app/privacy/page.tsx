@@ -59,7 +59,7 @@ export default function PrivacyPage() {
               3. Personal Groq API Keys (BYOK)
             </h2>
             <p>
-              If you enter your own Groq API key, it is validated once and stored exclusively inside an <strong>AES-256-GCM encrypted, HttpOnly session cookie</strong>. It is never stored in browser <code>localStorage</code>, never readable by client JavaScript, and never shared with third parties.
+              If you enter your own Groq API key, it is validated once and stored locally inside your browser (and optionally mirrored to an AES-256-GCM encrypted HttpOnly session cookie when server session secrets are enabled). It is transmitted over HTTPS only when you request transcription or AI coaching, never stored in Sparkyyy&apos;s database, and never shared with third parties.
             </p>
           </div>
 

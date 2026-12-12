@@ -1,36 +1,32 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { GROQ_KEY_HEADER, isValidGroqKeyFormat } from '@/lib/groq-shared';
 
 export const GROQ_BYOK_COOKIE_NAME = 'sparkyyy_groq_byok';
+export { GROQ_KEY_HEADER, isValidGroqKeyFormat };
 
-const globalForGroq = globalThis as unknown as { __sparkyyyGroqCookieSecret?: string };
-
-function getCookieCipherKey(): Buffer {
-  const envSecret =
+function getEnvCookieSecret(): string {
+  return (
     process.env.GROQ_COOKIE_SECRET?.trim() ||
     process.env.APPWRITE_API_KEY?.trim() ||
-    process.env.SESSION_SECRET?.trim();
-
-  if (envSecret) {
-    return crypto.createHash('sha256').update(`sparkyyy-groq-byok:${envSecret}`).digest();
-  }
-
-  if (!globalForGroq.__sparkyyyGroqCookieSecret) {
-    globalForGroq.__sparkyyyGroqCookieSecret = crypto.randomBytes(32).toString('hex');
-  }
-
-  return crypto
-    .createHash('sha256')
-    .update(`sparkyyy-groq-byok:${globalForGroq.__sparkyyyGroqCookieSecret}`)
-    .digest();
+    process.env.SESSION_SECRET?.trim() ||
+    ''
+  );
 }
 
-export function isValidGroqKeyFormat(apiKey: string): boolean {
-  return apiKey.startsWith('gsk_') && apiKey.length >= 20 && apiKey.length <= 200;
+export function hasPersistentCookieSecret(): boolean {
+  return Boolean(getEnvCookieSecret());
+}
+
+function getCookieCipherKey(): Buffer | null {
+  const envSecret = getEnvCookieSecret();
+  if (!envSecret) return null;
+  return crypto.createHash('sha256').update(`sparkyyy-groq-byok:${envSecret}`).digest();
 }
 
 export function encryptGroqKey(apiKey: string): string {
   const key = getCookieCipherKey();
+  if (!key) return '';
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const encrypted = Buffer.concat([cipher.update(apiKey, 'utf8'), cipher.final()]);
@@ -40,6 +36,8 @@ export function encryptGroqKey(apiKey: string): string {
 
 export function decryptGroqKey(token: string | undefined): string {
   if (!token) return '';
+  const key = getCookieCipherKey();
+  if (!key) return '';
   const parts = token.split('.');
   if (parts.length !== 3) return '';
 
@@ -51,7 +49,7 @@ export function decryptGroqKey(token: string | undefined): string {
 
     if (iv.length !== 12 || tag.length !== 16 || data.length === 0) return '';
 
-    const decipher = crypto.createDecipheriv('aes-256-gcm', getCookieCipherKey(), iv);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
     decipher.setAuthTag(tag);
     const decrypted = Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8').trim();
     return isValidGroqKeyFormat(decrypted) ? decrypted : '';
@@ -68,7 +66,9 @@ export function isHttpsRequest(req?: NextRequest): boolean {
 }
 
 export function attachGroqByokCookie(res: NextResponse, apiKey: string, secure: boolean = true) {
-  res.cookies.set(GROQ_BYOK_COOKIE_NAME, encryptGroqKey(apiKey), {
+  const encrypted = encryptGroqKey(apiKey);
+  if (!encrypted) return;
+  res.cookies.set(GROQ_BYOK_COOKIE_NAME, encrypted, {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
@@ -88,6 +88,11 @@ export function clearGroqByokCookie(res: NextResponse, secure: boolean = true) {
 }
 
 export function resolveGroqKey(req: NextRequest): { key: string; source: 'byok' | 'server' | 'none' } {
+  const headerKey = req.headers.get(GROQ_KEY_HEADER)?.trim() || '';
+  if (isValidGroqKeyFormat(headerKey)) {
+    return { key: headerKey, source: 'byok' };
+  }
+
   const cookieToken = req.cookies.get(GROQ_BYOK_COOKIE_NAME)?.value;
   const userKey = decryptGroqKey(cookieToken);
   if (userKey) {

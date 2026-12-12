@@ -201,6 +201,61 @@ test.describe('Dashboard', () => {
     expect(vocab.length).toBeGreaterThan(0);
     expect(vocab[0].id).toBe('qa-test-word');
   });
+
+  test('browser BYOK Groq key persists in localStorage across reloads and sends x-groq-key header', async ({ page }) => {
+    const fakeKey = 'gsk_qa_browser_key_1234567890abcdef';
+    let sawHeaderOnStatus = false;
+
+    await page.route('**/api/groq/validate', async (route) => {
+      if (route.request().method() === 'POST') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ valid: true, hasUserKey: true, storageMode: 'browser' }),
+        });
+      } else {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ cleared: true, hasUserKey: false }),
+        });
+      }
+    });
+
+    await page.route('**/api/groq/status', async (route) => {
+      const hdr = route.request().headers()['x-groq-key'];
+      if (hdr === fakeKey) sawHeaderOnStatus = true;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          hasServerKey: false,
+          hasUserKey: hdr === fakeKey,
+          activeSource: hdr === fakeKey ? 'byok' : 'none',
+        }),
+      });
+    });
+
+    await page.getByRole('button', { name: /Add Groq Key|Add Key/i }).first().click();
+    const keyInput = page.locator('input[placeholder*="gsk_"]');
+    await expect(keyInput).toBeVisible();
+    await keyInput.fill(fakeKey);
+    await page.getByRole('button', { name: /Verify & save/i }).click();
+
+    await expect(page.getByText(/Verified & saved in your browser/i)).toBeVisible();
+    const stored = await page.evaluate(() => localStorage.getItem('sparkyyy_groq_key'));
+    expect(stored).toBe(fakeKey);
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: /Your Groq Key|^Key$/i }).first()).toBeVisible();
+    expect(sawHeaderOnStatus).toBe(true);
+
+    await page.getByRole('button', { name: /Your Groq Key|^Key$/i }).first().click();
+    await page.getByRole('button', { name: /Clear saved key/i }).click();
+    const cleared = await page.evaluate(() => localStorage.getItem('sparkyyy_groq_key'));
+    expect(cleared).toBeNull();
+    await expect(page.getByRole('button', { name: /Add Groq Key|Add Key/i }).first()).toBeVisible();
+  });
 });
 
 test.describe('Privacy & Terms pages', () => {

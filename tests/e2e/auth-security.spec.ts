@@ -171,13 +171,43 @@ test.describe('Dictionary API', () => {
   });
 });
 
-test.describe('Groq status', () => {
+test.describe('Groq status & BYOK header', () => {
   test('GET /api/groq/status → 200', async ({ request }) => {
     const res = await request.get('/api/groq/status');
     expect(res.status()).toBe(200);
     const json = await res.json();
     expect(typeof json.hasServerKey).toBe('boolean');
     expect(typeof json.hasUserKey).toBe('boolean');
+  });
+
+  test('GET /api/groq/status recognizes valid x-groq-key header', async ({ request }) => {
+    const res = await request.get('/api/groq/status', {
+      headers: { 'x-groq-key': 'gsk_test_browser_key_1234567890' },
+    });
+    expect(res.status()).toBe(200);
+    const json = await res.json();
+    expect(json.hasUserKey).toBe(true);
+    expect(json.activeSource).toBe('byok');
+  });
+
+  test('POST /api/analyze without key → 401 missingKey', async ({ request }) => {
+    const { token, cookieHeader } = await getCsrfToken(request);
+    const res = await request.post('/api/analyze', {
+      multipart: {
+        spokenTranscript: 'Hello world testing sparkyyy speaking coach today.',
+        prompt: 'Introduce yourself',
+        durationSec: '15',
+      },
+      headers: {
+        'x-csrf-token': token,
+        Cookie: cookieHeader,
+        Origin: 'http://127.0.0.1:3000',
+      },
+    });
+    expect(res.status()).toBe(401);
+    const json = await res.json();
+    expect(json.missingKey).toBe(true);
+    expect(json.error).toContain('No Groq API key found');
   });
 });
 

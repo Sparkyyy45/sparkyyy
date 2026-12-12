@@ -11,7 +11,17 @@ import {
 } from '@/lib/security';
 
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
+export const maxDuration = 60;
 const HEDGE_PATTERNS = ['maybe', 'probably', 'perhaps', 'guess', 'kind of', 'sort of', 'just', 'actually'];
+
+function getAudioFilename(mimeType: string): string {
+  const mime = (mimeType || '').toLowerCase();
+  if (mime.includes('mp4') || mime.includes('m4a')) return 'speech.mp4';
+  if (mime.includes('ogg')) return 'speech.ogg';
+  if (mime.includes('wav')) return 'speech.wav';
+  if (mime.includes('mpeg') || mime.includes('mp3')) return 'speech.mp3';
+  return 'speech.webm';
+}
 
 function parseBoundedMetric(raw: FormDataEntryValue | null, min: number, max: number): number | null {
   if (raw === null || raw === '') return null;
@@ -87,11 +97,12 @@ async function transcribeWithRetry(
   whisperCode: string
 ): Promise<Response> {
   const models = ['whisper-large-v3-turbo', 'whisper-large-v3'];
+  const filename = getAudioFilename(audio.type);
   let lastRes: Response | null = null;
 
   for (const sttModel of models) {
     const sttForm = new FormData();
-    sttForm.append('file', audio, 'speech.webm');
+    sttForm.append('file', audio, filename);
     sttForm.append('model', sttModel);
     sttForm.append('response_format', 'verbose_json');
     sttForm.append('language', whisperCode);
@@ -132,7 +143,7 @@ export async function POST(req: NextRequest) {
   if (!groqKey) {
     return NextResponse.json(
       {
-        error: 'No Groq API key available. Add your Groq key in Profile (or set GROQ_API_KEY in .env.local).',
+        error: 'No Groq API key found. Add your Groq key in the top bar or Profile.',
         missingKey: true,
       },
       { status: 401 }
@@ -175,19 +186,49 @@ export async function POST(req: NextRequest) {
     let transcript = browserTranscript;
     let segments: unknown[] = [];
 
-    if (audio && audio.size > 0) {
+    if (audio && audio.size >= 256) {
       const sttRes = await transcribeWithRetry(groqKey, audio, getLanguageConfig(langCode).whisperCode);
 
       if (!sttRes || !sttRes.ok) {
-        return NextResponse.json(
-          { error: 'Groq Whisper transcription failed. Check your Groq API key or microphone recording.' },
-          { status: sttRes?.status === 401 ? 401 : 502 }
-        );
-      }
+        if (sttRes?.status === 401) {
+          return NextResponse.json(
+            {
+              error: 'Your Groq API key was rejected or revoked (401). Please update your Groq key.',
+              missingKey: true,
+              invalidKey: true,
+            },
+            { status: 401 }
+          );
+        }
 
-      const sttData = await sttRes.json();
-      transcript = sanitizeText(sttData.text, 15_000) || browserTranscript;
-      segments = Array.isArray(sttData.segments) ? sttData.segments.slice(0, 200) : [];
+        const hasBrowserWords = browserTranscript.split(/\s+/).filter(Boolean).length >= 4;
+        if (!hasBrowserWords) {
+          let groqDetail = '';
+          try {
+            const errBody = (await sttRes?.json()) as { error?: { message?: string } } | null;
+            groqDetail = sanitizeText(errBody?.error?.message, 160);
+          } catch {
+            groqDetail = '';
+          }
+          const status = sttRes?.status === 429 ? 429 : sttRes?.status === 400 ? 400 : 502;
+          return NextResponse.json(
+            {
+              error:
+                status === 429
+                  ? 'Groq Whisper rate limit reached. Wait a moment and retry.'
+                  : groqDetail
+                  ? `Whisper transcription error: ${groqDetail}`
+                  : 'Groq Whisper transcription failed. Check your microphone recording and retry.',
+              sttFailed: true,
+            },
+            { status }
+          );
+        }
+      } else {
+        const sttData = await sttRes.json();
+        transcript = sanitizeText(sttData.text, 15_000) || browserTranscript;
+        segments = Array.isArray(sttData.segments) ? sttData.segments.slice(0, 200) : [];
+      }
     }
 
     const metrics = computeSpeechMetrics(transcript, durationSec);
@@ -294,9 +335,24 @@ Return strictly valid JSON with exact keys:
     });
 
     if (!llmResult.ok) {
+      if (llmResult.status === 401) {
+        return NextResponse.json(
+          {
+            error: 'Your Groq API key was rejected or revoked (401). Please update your Groq key.',
+            missingKey: true,
+            invalidKey: true,
+          },
+          { status: 401 }
+        );
+      }
       return NextResponse.json(
-        { error: 'Groq analysis failed. Verify your Groq API key quota or retry.' },
-        { status: llmResult.status === 401 ? 401 : 502 }
+        {
+          error:
+            llmResult.status === 429
+              ? 'Groq rate limit reached. Wait a few seconds and retry.'
+              : 'Groq analysis failed. Verify your Groq quota or retry.',
+        },
+        { status: llmResult.status === 429 ? 429 : 502 }
       );
     }
 

@@ -72,14 +72,28 @@ export default function SetupCalibrationModal({
           throw new Error('Camera API unavailable in this browser.');
         }
 
-        const mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        });
+        let mediaStream: MediaStream | null = null;
+        let hasCamera = true;
+
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          });
+        } catch {
+          hasCamera = false;
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          });
+        }
 
         if (!active) {
           mediaStream.getTracks().forEach((t) => t.stop());
@@ -89,7 +103,13 @@ export default function SetupCalibrationModal({
         currentStream = mediaStream;
         setStream(mediaStream);
 
-        if (videoRef.current) {
+        if (!hasCamera) {
+          setErrorMsg('Camera unavailable — microphone calibrated for Whisper transcription.');
+          setProgress(100);
+          setIsCalibrated(true);
+        }
+
+        if (hasCamera && videoRef.current) {
           videoRef.current.muted = true;
           videoRef.current.volume = 0;
           videoRef.current.srcObject = mediaStream;
@@ -356,9 +376,16 @@ export default function SetupCalibrationModal({
           <button
             type="button"
             onClick={() => {
-              handedOffRef.current = false;
-              stream?.getTracks().forEach((t) => t.stop());
-              onReadyToSpeak(null);
+              stream?.getVideoTracks().forEach((t) => t.stop());
+              const audioTracks = stream?.getAudioTracks().filter((t) => t.readyState === 'live') || [];
+              if (audioTracks.length > 0) {
+                handedOffRef.current = true;
+                onReadyToSpeak(new MediaStream(audioTracks));
+              } else {
+                handedOffRef.current = false;
+                stream?.getTracks().forEach((t) => t.stop());
+                onReadyToSpeak(null);
+              }
             }}
             className="text-[13px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
           >
