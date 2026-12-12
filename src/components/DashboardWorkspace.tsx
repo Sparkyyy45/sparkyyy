@@ -491,18 +491,18 @@ export default function DashboardWorkspace() {
   const hideChromeForLiveFocus = tab === 'practice' && isStudioSessionActive;
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] text-[#111111] flex">
+    <div className="min-h-screen bg-[#fcfcfb] text-[#000000] flex">
       {/* ── Desktop Light Collapsible Sidebar ── */}
       {!hideChromeForLiveFocus && (
       <aside
         aria-label="Dashboard sidebar"
-        className={`hidden lg:flex flex-col justify-between sticky top-0 h-screen shrink-0 bg-white border-r border-[#1111110e] transition-all duration-200 z-30 ${
-          sidebarCollapsed ? 'w-[78px]' : 'w-[248px]'
+        className={`hidden lg:flex flex-col justify-between sticky top-0 h-screen shrink-0 bg-white border-r border-[#eceae4] transition-all duration-200 z-30 ${
+          sidebarCollapsed ? 'w-[78px]' : 'w-[244px]'
         }`}
       >
         <div>
           {/* Brand + Collapse Toggle */}
-          <div className="h-[68px] px-4 flex items-center justify-between border-b border-[#11111108]">
+          <div className="h-[68px] px-4 flex items-center justify-between border-b border-[#eceae4]">
             <Link href="/" className="flex items-center gap-2.5 min-w-0">
               <SparkyyyMascot size={28} animate={false} />
               {!sidebarCollapsed && (
@@ -620,7 +620,7 @@ export default function DashboardWorkspace() {
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Command Header */}
         {!hideChromeForLiveFocus && (
-        <header className="sticky top-0 z-40 bg-white/92 backdrop-blur-xl border-b border-[#1111110b]">
+        <header className="sticky top-0 z-40 bg-white/92 backdrop-blur-xl border-b border-[#eceae4]">
           <div className="max-w-[1240px] mx-auto h-[64px] sm:h-[68px] px-3.5 sm:px-6 flex items-center justify-between gap-3">
             {/* Left: Mobile Brand + Current Tab Title */}
             <div className="flex items-center gap-2.5 min-w-0">
@@ -841,7 +841,7 @@ export default function DashboardWorkspace() {
             />
 
             {!hideChromeForLiveFocus && user.recentDrills.length > 0 && (
-              <section className="max-w-[820px] mx-auto space-y-3 pt-2">
+              <section className="max-w-[880px] mx-auto space-y-3 pt-2">
                 <h3 className="text-[13.5px] font-semibold text-[#4b5563] flex items-center gap-1.5 px-1">
                   <Clock className="w-3.5 h-3.5 text-[#2563eb]" /> Recent sessions
                 </h3>

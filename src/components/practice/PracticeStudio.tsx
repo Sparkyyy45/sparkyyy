@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import {
+  ArrowRight,
   BookOpen,
   ChevronDown,
   ChevronLeft,
@@ -12,7 +13,6 @@ import {
   Globe,
   KeyRound,
   Lightbulb,
-  Play,
   Shuffle,
   Sparkles,
   X,
@@ -132,7 +132,6 @@ export default function PracticeStudio({
   const [customPrompt, setCustomPrompt] = useState('');
   const [isCustomEditorOpen, setIsCustomEditorOpen] = useState(false);
   const [isShuffling, setIsShuffling] = useState(false);
-  const [rollingTopic, setRollingTopic] = useState<string | null>(null);
   const promptReelRef = useRef<HTMLHeadingElement | null>(null);
   const shuffleTlRef = useRef<gsap.core.Timeline | null>(null);
   const [showBrowseModal, setShowBrowseModal] = useState(false);
@@ -192,12 +191,9 @@ export default function PracticeStudio({
     ? 'Deliver your scenario with steady pacing, clear structure, and lens eye contact.'
     : activePromptItem.hint;
 
-  function handleShufflePrompt() {
+  function transitionToPrompt(targetIdx: number, spinIcon = false) {
     setCustomPrompt('');
     if (promptItems.length <= 1) return;
-
-    const offset = 1 + Math.floor(Math.random() * (promptItems.length - 1));
-    const targetIdx = (activeIdx + offset) % promptItems.length;
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -205,18 +201,12 @@ export default function PracticeStudio({
 
     const el = promptReelRef.current;
     if (!el || prefersReducedMotion) {
-      setRollingTopic(null);
       setPromptIndex(targetIdx);
       return;
     }
 
     shuffleTlRef.current?.kill();
-    setIsShuffling(true);
-
-    const spinPool = [1, 2, 3].map(
-      (step) =>
-        promptItems[(activeIdx + Math.floor((offset * step) / 4) + step) % promptItems.length].topic
-    );
+    if (spinIcon) setIsShuffling(true);
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -225,34 +215,25 @@ export default function PracticeStudio({
     });
     shuffleTlRef.current = tl;
 
-    // 1. Current prompt exits upward
     tl.to(el, {
-      y: -26,
+      y: -10,
       opacity: 0,
-      duration: 0.13,
+      duration: 0.14,
       ease: 'power2.in',
     });
-
-    // 2. Crisp slot-reel blur ticks (only prompt text moves; everything else stays stationary)
-    for (const tickTopic of spinPool) {
-      tl.call(() => setRollingTopic(tickTopic));
-      tl.fromTo(
-        el,
-        { y: 24, opacity: 0.25, scale: 0.98 },
-        { y: -18, opacity: 0.38, scale: 0.98, duration: 0.085, ease: 'none' }
-      );
-    }
-
-    // 3. Land on final prompt & update surrounding badges/cue only upon landing
-    tl.call(() => {
-      setRollingTopic(null);
-      setPromptIndex(targetIdx);
-    });
+    tl.call(() => setPromptIndex(targetIdx));
     tl.fromTo(
       el,
-      { y: 32, opacity: 0, scale: 0.97 },
-      { y: 0, opacity: 1, scale: 1, duration: 0.42, ease: 'back.out(1.5)' }
+      { y: 12, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.34, ease: 'power3.out' }
     );
+  }
+
+  function handleShufflePrompt() {
+    if (promptItems.length <= 1) return;
+    const offset = 1 + Math.floor(Math.random() * (promptItems.length - 1));
+    const targetIdx = (activeIdx + offset) % promptItems.length;
+    transitionToPrompt(targetIdx, true);
   }
 
   function handleLaunchMicroDrill(drill: (typeof MICRO_DRILLS)[number]) {
@@ -558,26 +539,36 @@ export default function PracticeStudio({
   }
 
   return (
-    <div className="max-w-[820px] mx-auto space-y-5">
+    <div className="max-w-[880px] mx-auto space-y-5">
       {/* Browser BYOK Notice when no Groq key is active */}
       {!hasUserGroqKey && !hasServerGroqKey && (
-        <div className="rounded-2xl bg-[#fffbeb] border border-[#fde68a] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-[14px] bg-[#fffbeb] border border-[#fde68a] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-[12.5px] sm:text-[13px] text-[#92400e]">
             <strong>Add your Groq API key in this browser</strong> to unlock Whisper transcription &amp; AI scoring.
           </p>
           <button
             type="button"
             onClick={onOpenGroqModal}
-            className="pill-taffy px-3.5 py-1.5 text-[12px] font-semibold text-[#111111] bg-white hover:bg-[#fafaf8] gap-1.5 cursor-pointer shrink-0"
+            className="pill-taffy px-3.5 py-1.5 text-[12px] font-semibold text-[#111111] bg-white gap-1.5 cursor-pointer shrink-0"
           >
-            <KeyRound className="w-3.5 h-3.5 text-[#2563eb]" />
+            <KeyRound className="w-3.5 h-3.5 text-[#1082fe]" />
             Add Groq Key
           </button>
         </div>
       )}
 
-      {/* Quiet Track Strip */}
-      <div className="flex items-center sm:flex-wrap sm:justify-center gap-1 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Editorial Studio Header (Dualite serif + clean sans hierarchy) */}
+      <div className="text-center space-y-1 pt-1">
+        <h1 className="font-serif-display text-[32px] sm:text-[42px] leading-[1.06] tracking-[-0.02em] text-[#000000]">
+          Speak <span className="font-serif-italic text-[#1082fe]">without</span> hesitation
+        </h1>
+        <p className="text-[13.5px] text-[#4d5763]">
+          Pick a track, lock your cadence, and rehearse in distraction-free focus mode.
+        </p>
+      </div>
+
+      {/* Architectural Hairline Track Tabs */}
+      <div className="border-b border-[#eceae4] flex items-center md:justify-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TRACK_OPTIONS.map((t) => {
           const active = t.id === activeTrackId;
           const calibrated = userTracks.includes(t.id);
@@ -592,26 +583,31 @@ export default function PracticeStudio({
                 const nextFw = (t.frameworkName || 'STAR') as 'STAR' | 'PREP' | 'PPF';
                 setSelectedFramework(nextFw);
               }}
-              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                 active
-                  ? 'bg-[#111111] text-white'
-                  : calibrated
-                  ? 'bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#dbeafe]'
-                  : 'text-[#6f6f6f] hover:text-[#111111] hover:bg-[#f2f1ee]'
+                  ? 'border-[#000000] text-[#000000]'
+                  : 'border-transparent text-[#4d5763] hover:text-[#000000]'
               }`}
             >
-              {t.shortLabel}
+              {calibrated && (
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    active ? 'bg-[#1082fe]' : 'bg-[#1082fe]/55'
+                  }`}
+                />
+              )}
+              <span>{t.shortLabel}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Single Focused Prompt Stage */}
-      <div className="bg-white rounded-[24px] border border-[#1111110f] shadow-[0_12px_36px_-18px_rgba(17,17,17,0.12)] p-5 sm:p-8 space-y-5">
-        {/* Top Utility Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+      {/* Architectural Studio Prompt Sheet */}
+      <div className="surface-dualite overflow-hidden">
+        {/* Top Utility Chrome */}
+        <div className="px-4 sm:px-7 py-3.5 border-b border-[#eceae4] bg-[#fcfcfb] flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-[#e1f0e7]/85 text-[12px] font-semibold text-[#047857] inline-flex items-center gap-1.5">
+            <span className="px-2.5 py-1 rounded-full bg-[#e1f0e7]/80 text-[11.5px] font-semibold text-[#047857] inline-flex items-center gap-1.5">
               <Sparkles className="w-3 h-3" />
               {customPrompt ? 'Custom Topic' : activePromptItem.category}
             </span>
@@ -622,23 +618,23 @@ export default function PracticeStudio({
               aria-expanded={showFrameworkGuide}
               className={`px-2.5 py-1 rounded-full text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
                 showFrameworkGuide
-                  ? 'bg-[#eff6ff] text-[#2563eb]'
-                  : 'text-[#6f6f6f] hover:text-[#111111] hover:bg-[#f5f5f3]'
+                  ? 'bg-[#eff6ff] text-[#1082fe]'
+                  : 'text-[#4d5763] hover:text-[#000000] hover:bg-[#f2f1ed]'
               }`}
             >
               <span>Guide: {selectedFramework}</span>
               <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform ${showFrameworkGuide ? 'rotate-180' : ''}`}
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${showFrameworkGuide ? 'rotate-180' : ''}`}
               />
             </button>
           </div>
 
-          <div className="flex items-center gap-1 text-[12.5px] font-medium text-[#6f6f6f]">
+          <div className="flex items-center gap-1 text-[12px] font-medium text-[#4d5763]">
             <button
               type="button"
               onClick={() => setShowHint((h) => !h)}
-              className={`px-2.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                showHint ? 'bg-[#eff6ff] text-[#2563eb]' : 'hover:bg-[#f5f5f3] hover:text-[#111111]'
+              className={`px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                showHint ? 'bg-[#eff6ff] text-[#1082fe]' : 'hover:bg-[#f2f1ed] hover:text-[#000000]'
               }`}
             >
               <Lightbulb className="w-3.5 h-3.5" />
@@ -647,7 +643,7 @@ export default function PracticeStudio({
             <button
               type="button"
               onClick={() => setShowBrowseModal(true)}
-              className="px-2.5 py-1.5 rounded-full hover:bg-[#f5f5f3] hover:text-[#111111] inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg hover:bg-[#f2f1ed] hover:text-[#000000] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <BookOpen className="w-3.5 h-3.5" />
               Browse ({promptItems.length})
@@ -655,8 +651,8 @@ export default function PracticeStudio({
             <button
               type="button"
               onClick={() => setIsCustomEditorOpen((o) => !o)}
-              className={`px-2.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                isCustomEditorOpen ? 'bg-[#eff6ff] text-[#2563eb]' : 'hover:bg-[#f5f5f3] hover:text-[#111111]'
+              className={`px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                isCustomEditorOpen ? 'bg-[#eff6ff] text-[#1082fe]' : 'hover:bg-[#f2f1ed] hover:text-[#000000]'
               }`}
             >
               <Edit3 className="w-3.5 h-3.5" />
@@ -665,9 +661,9 @@ export default function PracticeStudio({
           </div>
         </div>
 
-        {/* Collapsible Structure Guide (Progressive Disclosure) */}
+        {/* Collapsible Structure Guide */}
         {showFrameworkGuide && (
-          <div className="rounded-2xl bg-[#fafaf8] border border-[#1111110a] p-4 space-y-3">
+          <div className="px-5 sm:px-7 py-4 border-b border-[#eceae4] bg-[#fafaf8] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 {(['STAR', 'PREP', 'PPF'] as const).map((fw) => (
@@ -675,10 +671,10 @@ export default function PracticeStudio({
                     key={fw}
                     type="button"
                     onClick={() => setSelectedFramework(fw)}
-                    className={`px-2.5 py-1 rounded-full text-[11.5px] font-semibold cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 rounded-md text-[11.5px] font-semibold cursor-pointer transition-colors ${
                       selectedFramework === fw
-                        ? 'bg-[#111111] text-white'
-                        : 'bg-white border border-[#11111110] text-[#6f6f6f] hover:text-[#111111]'
+                        ? 'bg-[#000000] text-white'
+                        : 'bg-white border border-[#e8e6e1] text-[#4d5763] hover:text-[#000000]'
                     }`}
                   >
                     {fw}
@@ -686,17 +682,17 @@ export default function PracticeStudio({
                   </button>
                 ))}
               </div>
-              <span className="text-[11.5px] text-[#6f6f6f]">
+              <span className="text-[11.5px] text-[#4d5763]">
                 {FRAMEWORK_DETAILS[selectedFramework].description}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {FRAMEWORK_DETAILS[selectedFramework].steps.map((s) => (
-                <div key={s.label} className="rounded-xl bg-white border border-[#11111108] px-3 py-2">
-                  <p className="text-[12px] font-semibold text-[#111111]">
-                    {s.label} <span className="text-[#2563eb] font-medium">({s.time})</span>
+                <div key={s.label} className="rounded-[12px] bg-white border border-[#e8e6e1] px-3 py-2.5">
+                  <p className="text-[12px] font-semibold text-[#000000]">
+                    {s.label} <span className="text-[#1082fe] font-medium">({s.time})</span>
                   </p>
-                  <p className="text-[11.5px] text-[#6f6f6f] mt-0.5 leading-snug">{s.tip}</p>
+                  <p className="text-[11.5px] text-[#4d5763] mt-0.5 leading-snug">{s.tip}</p>
                 </div>
               ))}
             </div>
@@ -705,20 +701,20 @@ export default function PracticeStudio({
 
         {/* Custom Topic Editor */}
         {isCustomEditorOpen && (
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="px-5 sm:px-7 py-3.5 border-b border-[#eceae4] bg-[#fafaf8] flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
               placeholder="Type any movie, book, interview question, or free topic..."
-              className="flex-1 rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[14px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
+              className="flex-1 rounded-[12px] bg-white border border-[#e6e4df] px-4 py-2 text-[13.5px] text-[#000000] focus-visible:outline-none focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/15"
             />
             <div className="flex items-center gap-2">
               {customPrompt && (
                 <button
                   type="button"
                   onClick={() => setCustomPrompt('')}
-                  className="px-3.5 py-2 rounded-xl border border-[#11111112] text-[12.5px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
+                  className="px-3.5 py-2 rounded-[10px] border border-[#e6e4df] bg-white text-[12.5px] font-medium text-[#4d5763] hover:text-[#000000] cursor-pointer"
                 >
                   Reset
                 </button>
@@ -726,7 +722,7 @@ export default function PracticeStudio({
               <button
                 type="button"
                 onClick={() => setIsCustomEditorOpen(false)}
-                className="btn-taffy-dark !px-4 !py-2.5 !text-[13px]"
+                className="px-4 py-2 rounded-[10px] bg-[#000000] text-white text-[12.5px] font-medium hover:bg-[#1d1d1d] cursor-pointer"
               >
                 Use topic
               </button>
@@ -734,150 +730,149 @@ export default function PracticeStudio({
           </div>
         )}
 
-        {/* Clean Single-Focal Prompt Stage */}
-        <div className="border-y border-[#1111110b] py-7 sm:py-9 flex items-center gap-2 sm:gap-4">
+        {/* Architectural Studio Prompt Canvas */}
+        <div className="bg-grid-hairline px-4 sm:px-8 py-9 sm:py-13 flex items-center gap-3.5 sm:gap-6">
           {!customPrompt && promptItems.length > 1 && (
             <button
               type="button"
-              onClick={() => setPromptIndex(prevIdx)}
+              onClick={() => transitionToPrompt(prevIdx)}
               aria-label="Previous prompt"
-              className="w-9 h-9 rounded-full hover:bg-[#f5f5f3] text-[#6f6f6f] hover:text-[#111111] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              className="pill-taffy w-9 h-9 justify-center text-[#4d5763] hover:text-[#000000] hover:-translate-x-0.5 shrink-0 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
           )}
 
-          <div className="flex-1 min-w-0 text-center overflow-hidden px-1">
+          <div className="flex-1 min-w-0 text-center overflow-hidden px-1 space-y-3">
             <h2
               ref={promptReelRef}
-              className="text-[20px] sm:text-[25px] md:text-[27px] font-semibold tracking-[-0.025em] leading-[1.32] text-[#111111] break-words will-change-transform"
+              className="font-serif-display text-[26px] sm:text-[34px] md:text-[38px] leading-[1.16] tracking-[-0.02em] text-[#000000] break-words will-change-transform"
             >
-              “{rollingTopic || effectiveTopic}”
+              “{effectiveTopic}”
             </h2>
+
+            {showHint && (
+              <p className="text-[13px] text-[#03101f] bg-white/95 border border-[#e6e4df] rounded-[12px] px-4 py-2 max-w-[580px] mx-auto shadow-xs">
+                {effectiveHint}
+              </p>
+            )}
           </div>
 
           {!customPrompt && promptItems.length > 1 && (
             <button
               type="button"
-              onClick={() => setPromptIndex(nextIdx)}
+              onClick={() => transitionToPrompt(nextIdx)}
               aria-label="Next prompt"
-              className="w-9 h-9 rounded-full hover:bg-[#f5f5f3] text-[#6f6f6f] hover:text-[#111111] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              className="pill-taffy w-9 h-9 justify-center text-[#4d5763] hover:text-[#000000] hover:translate-x-0.5 shrink-0 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Optional Coaching Cue */}
-        {showHint && (
-          <p className="text-[13px] text-[#1e3a8a] bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-4 py-2.5 text-center max-w-[600px] mx-auto">
-            {effectiveHint}
-          </p>
-        )}
+        {/* Studio Controls & Action Footer */}
+        <div className="px-4 sm:px-7 py-4 border-t border-[#eceae4] bg-white space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 text-[12.5px]">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f6f5f2] border border-[#eceae4] p-0.5">
+                {[30, 60, 90, 120].map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => setDurationSec(sec)}
+                    className={`px-2.5 py-1 rounded-full text-[12px] font-medium cursor-pointer transition-all ${
+                      durationSec === sec
+                        ? 'bg-white text-[#000000] shadow-xs'
+                        : 'text-[#4d5763] hover:text-[#000000]'
+                    }`}
+                  >
+                    {sec < 60 ? `${sec}s` : `${sec / 60}m`}
+                  </button>
+                ))}
+              </div>
 
-        {/* Clean Inline Controls Row (No Nested Box Clutter) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[12.5px]">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Duration segmented toggle */}
-            <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f5f5f3] p-1">
-              {[30, 60, 90, 120].map((sec) => (
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#f6f5f2] border border-[#eceae4] px-3 py-1.5">
+                <Globe className="w-3.5 h-3.5 text-[#4d5763] shrink-0" />
+                <select
+                  aria-label="Speaking language"
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value)}
+                  className="bg-transparent text-[12px] font-medium text-[#000000] focus-visible:outline-none cursor-pointer"
+                >
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.nativeName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f6f5f2] border border-[#eceae4] p-0.5">
+              {(
+                [
+                  { id: 'solo', label: 'Solo Flow' },
+                  { id: 'after_round', label: 'After-Round Q' },
+                  { id: 'live_interrupt', label: 'Live Challenge' },
+                ] as const
+              ).map((opt) => (
                 <button
-                  key={sec}
+                  key={opt.id}
                   type="button"
-                  onClick={() => setDurationSec(sec)}
-                  className={`px-2.5 py-1 rounded-full text-[12px] font-semibold cursor-pointer transition-colors ${
-                    durationSec === sec
-                      ? 'bg-white text-[#111111] shadow-xs'
-                      : 'text-[#6f6f6f] hover:text-[#111111]'
+                  onClick={() => setChallengeMode(opt.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11.5px] font-medium cursor-pointer transition-all whitespace-nowrap ${
+                    challengeMode === opt.id
+                      ? 'bg-white text-[#000000] shadow-xs'
+                      : 'text-[#4d5763] hover:text-[#000000]'
                   }`}
                 >
-                  {sec < 60 ? `${sec}s` : `${sec / 60}m`}
+                  {opt.label}
                 </button>
               ))}
             </div>
-
-            {/* Language select */}
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f5f3] px-3 py-1.5">
-              <Globe className="w-3.5 h-3.5 text-[#6f6f6f] shrink-0" />
-              <select
-                aria-label="Speaking language"
-                value={lang}
-                onChange={(e) => setLang(e.target.value)}
-                className="bg-transparent text-[12px] font-medium text-[#111111] focus-visible:outline-none cursor-pointer"
-              >
-                {SUPPORTED_LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.nativeName}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
-          {/* Challenge Mode Segmented Control */}
-          <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f5f5f3] p-1">
-            {(
-              [
-                { id: 'solo', label: 'Solo Flow' },
-                { id: 'after_round', label: 'After-Round Q' },
-                { id: 'live_interrupt', label: 'Live Challenge' },
-              ] as const
-            ).map((opt) => (
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setCalibratedStream(null);
+                setPhase('live');
+              }}
+              className="py-1 text-[12.5px] font-medium text-[#4d5763] hover:text-[#000000] cursor-pointer text-center sm:text-left transition-colors"
+            >
+              Audio-only (no camera) →
+            </button>
+
+            <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
               <button
-                key={opt.id}
                 type="button"
-                onClick={() => setChallengeMode(opt.id)}
-                className={`px-2.5 py-1 rounded-full text-[11.5px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
-                  challengeMode === opt.id
-                    ? 'bg-white text-[#111111] shadow-xs'
-                    : 'text-[#6f6f6f] hover:text-[#111111]'
-                }`}
+                onClick={handleShufflePrompt}
+                className="pill-taffy !px-4 sm:!px-5 !py-2.5 !text-[13px] font-medium text-[#000000] cursor-pointer gap-2 justify-center"
               >
-                {opt.label}
+                <Shuffle className={`w-3.5 h-3.5 transition-transform duration-300 ${isShuffling ? 'rotate-180' : ''}`} />
+                Shuffle
               </button>
-            ))}
-          </div>
-        </div>
 
-        {/* Clear Action Footer */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => {
-              setCalibratedStream(null);
-              setPhase('live');
-            }}
-            className="py-1.5 text-[12.5px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer text-center sm:text-left"
-          >
-            Audio-only (no camera) →
-          </button>
-
-          <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleShufflePrompt}
-              className="pill-taffy !px-4 sm:!px-5 !py-2.5 !text-[13px] font-semibold text-[#111111] hover:border-[#2563eb] hover:text-[#2563eb] cursor-pointer gap-2 justify-center"
-            >
-              <Shuffle className={`w-3.5 h-3.5 ${isShuffling ? 'animate-spin' : ''}`} />
-              Shuffle
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPhase('calibrating')}
-              className="btn-brilliant-primary !px-5 sm:!px-6 !py-2.5 !text-[13.5px] sm:!text-[14px] justify-center whitespace-nowrap"
-            >
-              <Play className="w-4 h-4 shrink-0" />
-              Start Practice
-            </button>
+              <button
+                type="button"
+                onClick={() => setPhase('calibrating')}
+                className="group btn-brilliant-primary !pl-5 !pr-2.5 !py-2 !text-[13.5px] justify-center whitespace-nowrap"
+              >
+                <span>Start Practice</span>
+                <span className="w-6 h-6 rounded-full bg-white/18 flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Quiet Quick Warm-Up Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <span className="text-[12px] font-medium text-[#6f6f6f] inline-flex items-center gap-1.5">
-          <Zap className="w-3.5 h-3.5 text-[#f28c38]" /> Quick 30–45s drills:
+        <span className="text-[12px] font-medium text-[#4d5763] inline-flex items-center gap-1.5">
+          <Zap className="w-3.5 h-3.5 text-[#ff7d56]" /> Quick 30–45s drills:
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           {MICRO_DRILLS.map((drill) => (
@@ -886,7 +881,7 @@ export default function PracticeStudio({
               type="button"
               title={drill.hint}
               onClick={() => handleLaunchMicroDrill(drill)}
-              className="px-3 py-1.5 rounded-full bg-white border border-[#1111110f] hover:border-[#2563eb]/40 hover:bg-[#eff6ff]/60 text-[12px] font-medium text-[#111111] cursor-pointer transition-colors"
+              className="pill-taffy px-3 py-1.5 text-[12px] font-medium text-[#000000] hover:text-[#1082fe] cursor-pointer"
             >
               {drill.title}
             </button>

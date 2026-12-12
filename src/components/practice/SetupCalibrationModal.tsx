@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Camera, CheckCircle2, Mic, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, CheckCircle2, Mic } from 'lucide-react';
 import {
   CALIBRATION_STORAGE_KEY,
   getSharedFaceLandmarker,
@@ -322,13 +322,13 @@ export default function SetupCalibrationModal({
   }
 
   return (
-    <div className="max-w-[740px] mx-auto bg-white rounded-[24px] border border-[#1111110f] shadow-[0_14px_40px_-18px_rgba(17,17,17,0.12)] p-5 sm:p-7 space-y-5">
+    <div className="max-w-[740px] mx-auto surface-dualite p-5 sm:p-7 space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] text-[#111111]">
+          <h2 className="font-serif-display text-[28px] sm:text-[32px] leading-[1.08] tracking-[-0.02em] text-[#000000]">
             Camera &amp; mic check
           </h2>
-          <p className="text-[13px] text-[#6f6f6f] mt-0.5 line-clamp-1">
+          <p className="text-[13px] text-[#4d5763] mt-1 line-clamp-1">
             {getLanguageConfig(lang).nativeName} · {durationSec}s · “{topicTitle}”
           </p>
         </div>
@@ -336,14 +336,14 @@ export default function SetupCalibrationModal({
           type="button"
           onClick={handleClose}
           aria-label="Back to prompt"
-          className="px-3 py-1.5 rounded-full bg-[#f5f5f3] hover:bg-[#ebebea] inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#111111] cursor-pointer shrink-0"
+          className="pill-taffy px-3.5 py-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#000000] cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back
         </button>
       </div>
 
-      <div className="relative h-[280px] sm:h-[330px] rounded-[20px] bg-[#141518] overflow-hidden border border-[#11111115]">
+      <div className="relative h-[280px] sm:h-[340px] rounded-[14px] bg-[#141518] overflow-hidden border border-[#242529]">
         <video
           ref={videoRef}
           autoPlay
@@ -374,15 +374,15 @@ export default function SetupCalibrationModal({
           </span>
         </div>
 
-        <div className="absolute bottom-3 left-3 right-3 rounded-xl bg-black/70 backdrop-blur-md px-3.5 py-2 flex items-center justify-between gap-3">
+        <div className="absolute bottom-3 left-3 right-3 rounded-[10px] bg-black/70 backdrop-blur-md px-3.5 py-2 flex items-center justify-between gap-3">
           <span className="text-[12.5px] text-white/90">{errorMsg || statusText}</span>
           <span className="text-[12px] font-semibold text-[#60a5fa] tabular-nums shrink-0">{progress}%</span>
         </div>
       </div>
 
-      <div className="h-1 w-full rounded-full bg-[#f1f1f1] overflow-hidden">
+      <div className="h-1 w-full rounded-full bg-[#eceae4] overflow-hidden">
         <div
-          className="h-full rounded-full bg-[#2563eb] transition-all duration-300"
+          className="h-full rounded-full bg-[#1082fe] transition-all duration-300"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -402,7 +402,7 @@ export default function SetupCalibrationModal({
               onReadyToSpeak(null);
             }
           }}
-          className="text-[13px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
+          className="text-[13px] font-medium text-[#4d5763] hover:text-[#000000] cursor-pointer transition-colors"
         >
           Audio-only (no camera) →
         </button>
@@ -410,10 +410,13 @@ export default function SetupCalibrationModal({
         <button
           type="button"
           onClick={handleEnterLive}
-          className="btn-brilliant-primary !px-6 !py-2.5 !text-[14px]"
+          className="group btn-brilliant-primary !pl-5 !pr-2.5 !py-2 !text-[13.5px]"
         >
-          {isCalibrated ? <CheckCircle2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+          {isCalibrated && <CheckCircle2 className="w-4 h-4 shrink-0" />}
           <span>{errorMsg ? 'Start Audio Session' : isCalibrated ? 'Enter Live Studio' : 'Start Now'}</span>
+          <span className="w-6 h-6 rounded-full bg-white/18 flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5">
+            <ArrowRight className="w-3.5 h-3.5" />
+          </span>
         </button>
       </div>
     </div>

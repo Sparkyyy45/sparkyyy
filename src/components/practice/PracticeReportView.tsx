@@ -306,7 +306,7 @@ export default function PracticeReportView({
   return (
     <div className="max-w-[960px] mx-auto space-y-5">
       {/* 1. Unified Dark Hero Scorecard */}
-      <div className="bg-[#111111] text-white rounded-[28px] p-6 sm:p-8 space-y-5 shadow-sm">
+      <div className="bg-[#0a0a0c] text-white rounded-[22px] border border-[#1f1f24] p-6 sm:p-8 space-y-5 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-5 min-w-0">
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-[22px] bg-white/10 border border-white/15 flex flex-col items-center justify-center shrink-0">
@@ -348,7 +348,7 @@ export default function PracticeReportView({
                 </span>
               </div>
 
-              <h2 className="text-[20px] sm:text-[24px] font-semibold tracking-[-0.03em] text-white leading-snug">
+              <h2 className="font-serif-display text-[26px] sm:text-[32px] font-normal tracking-[-0.02em] text-white leading-[1.15]">
                 {report.verdictHeadline || 'Your Session Feedback'}
               </h2>
 
@@ -458,17 +458,17 @@ export default function PracticeReportView({
         </div>
       )}
 
-      {/* 2. Clean 4-Tab Navigation Bar */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full bg-white border border-[#1111110d]">
+      {/* 2. Architectural Hairline 4-Tab Bar */}
+      <div className="border-b border-[#eceae4] flex items-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {reportTabs.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setActiveTab(t.key)}
-            className={`px-4 py-2 rounded-xl sm:rounded-full text-[13px] font-semibold transition-colors cursor-pointer text-center ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === t.key
-                ? 'bg-[#111111] text-white'
-                : 'text-[#6f6f6f] hover:text-[#111111]'
+                ? 'border-[#000000] text-[#000000]'
+                : 'border-transparent text-[#4d5763] hover:text-[#000000]'
             }`}
           >
             {t.label}
@@ -479,7 +479,7 @@ export default function PracticeReportView({
       {/* TAB 1: SCORECARD (Per-metric rows with 1-line specific AI reasons) */}
       {activeTab === 'scorecard' && (
         <div className="space-y-5">
-          <div className="bg-white rounded-[26px] border border-[#1111110d] divide-y divide-[#11111108]">
+          <div className="surface-dualite divide-y divide-[#eceae4]">
             {scorecardRows.map((row) => {
               const Icon = row.icon;
               const tone = getScoreTone(row.value);
@@ -488,39 +488,39 @@ export default function PracticeReportView({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <Icon className={`w-4 h-4 ${row.iconColor}`} />
-                      <span className="text-[14.5px] font-semibold text-[#111111]">{row.label}</span>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${tone.badge}`}>
+                      <span className="text-[14.5px] font-semibold text-[#000000]">{row.label}</span>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${tone.badge}`}>
                         {row.value !== null ? tone.label : 'Pending'}
                       </span>
                     </div>
-                    <span className="text-[17px] font-bold text-[#111111]">{row.display}</span>
+                    <span className="text-[17px] font-semibold tabular-nums text-[#000000]">{row.display}</span>
                   </div>
 
-                  <div className="h-1.5 rounded-full bg-[#f1f1ee] overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-[#eceae4] overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all ${tone.bar}`}
+                      className={`h-full rounded-full transition-all duration-300 ease-out ${tone.bar}`}
                       style={{ width: `${row.value !== null ? Math.max(5, Math.min(100, row.value)) : 0}%` }}
                     />
                   </div>
 
-                  <p className="text-[13px] text-[#4b5563] leading-relaxed">{row.reason}</p>
+                  <p className="text-[13px] text-[#4d5763] leading-relaxed">{row.reason}</p>
                 </div>
               );
             })}
           </div>
 
           {report.followUpExchange && (
-            <div className="bg-white rounded-[24px] border border-[#2563eb]/25 p-5 space-y-2.5">
+            <div className="surface-dualite !border-[#1082fe]/25 p-5 sm:p-6 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#2563eb]">
-                  Follow-up Probe · Heard “{report.followUpExchange.quotedClaim}”
+                <span className="text-[12px] font-medium text-[#1082fe]">
+                  Follow-up probe · Heard “{report.followUpExchange.quotedClaim}”
                 </span>
               </div>
-              <p className="text-[14.5px] font-semibold text-[#111111]">
+              <p className="text-[15px] font-medium text-[#000000]">
                 Sparkyyy asked: “{report.followUpExchange.question}”
               </p>
-              <p className="text-[13px] text-[#4b5563] bg-[#fafaf8] rounded-xl p-3 border border-[#11111108]">
-                <strong className="text-[#111111]">Your defense:</strong>{' '}
+              <p className="text-[13px] text-[#4d5763] bg-[#fcfcfb] rounded-xl p-3.5 border border-[#eceae4]">
+                <strong className="font-semibold text-[#000000]">Your defense:</strong>{' '}
                 {report.followUpExchange.defenseTranscript || 'No spoken rebuttal captured.'}
               </p>
             </div>
@@ -530,14 +530,14 @@ export default function PracticeReportView({
             (report.improvements && report.improvements.length > 0)) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {report.strengths && report.strengths.length > 0 && (
-                <div className="bg-white rounded-[24px] border border-[#1111110d] p-5 space-y-2.5">
-                  <p className="text-[13px] font-semibold text-[#047857] flex items-center gap-1.5">
+                <div className="surface-dualite p-5 sm:p-6 space-y-3">
+                  <p className="text-[13.5px] font-semibold text-[#047857] flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" /> What landed well
                   </p>
-                  <ul className="space-y-2 text-[13px] text-[#374151] leading-snug">
+                  <ul className="space-y-2 text-[13px] text-[#4d5763] leading-relaxed">
                     {report.strengths.map((s, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] mt-1.5 shrink-0" />
+                      <li key={i} className="flex items-start gap-2.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] mt-2 shrink-0" />
                         <span>{s}</span>
                       </li>
                     ))}
@@ -546,14 +546,14 @@ export default function PracticeReportView({
               )}
 
               {report.improvements && report.improvements.length > 0 && (
-                <div className="bg-white rounded-[24px] border border-[#1111110d] p-5 space-y-2.5">
-                  <p className="text-[13px] font-semibold text-[#b45309] flex items-center gap-1.5">
+                <div className="surface-dualite p-5 sm:p-6 space-y-3">
+                  <p className="text-[13.5px] font-semibold text-[#b45309] flex items-center gap-1.5">
                     <Target className="w-4 h-4" /> Priority fixes
                   </p>
-                  <ul className="space-y-2 text-[13px] text-[#374151] leading-snug">
+                  <ul className="space-y-2 text-[13px] text-[#4d5763] leading-relaxed">
                     {report.improvements.map((imp, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b] mt-1.5 shrink-0" />
+                      <li key={i} className="flex items-start gap-2.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b] mt-2 shrink-0" />
                         <span>{imp}</span>
                       </li>
                     ))}
@@ -567,7 +567,7 @@ export default function PracticeReportView({
 
       {/* TAB 2: TRANSCRIPT & FILLERS */}
       {activeTab === 'transcript' && (
-        <div className="bg-white rounded-[26px] border border-[#1111110d] p-6 space-y-4">
+        <div className="surface-dualite p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {(
@@ -581,10 +581,10 @@ export default function PracticeReportView({
                   key={f.key}
                   type="button"
                   onClick={() => setTranscriptFilter(f.key)}
-                  className={`px-3 py-1 rounded-full text-[12px] font-semibold cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
                     transcriptFilter === f.key
-                      ? 'bg-[#111111] text-white'
-                      : 'bg-[#f5f5f3] text-[#6f6f6f] hover:text-[#111111]'
+                      ? 'bg-[#000000] text-white'
+                      : 'bg-[#fcfcfb] border border-[#e6e4df] text-[#4d5763] hover:text-[#000000]'
                   }`}
                 >
                   {f.label}
@@ -598,9 +598,9 @@ export default function PracticeReportView({
                 <button
                   type="button"
                   onClick={toggleAudio}
-                  className="pill-taffy px-3.5 py-1.5 text-[12.5px] font-semibold text-[#111111] gap-1.5 cursor-pointer"
+                  className="pill-taffy px-3.5 py-1.5 text-[12.5px] font-medium text-[#000000] gap-1.5 cursor-pointer"
                 >
-                  {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  {isPlaying ? <Pause className="w-3.5 h-3.5 text-[#1082fe]" /> : <Play className="w-3.5 h-3.5 text-[#1082fe]" />}
                   {isPlaying ? 'Pause' : 'Play recording'}
                 </button>
               </div>
@@ -620,9 +620,9 @@ export default function PracticeReportView({
             </div>
           )}
 
-          <div className="rounded-2xl bg-[#fafaf8] border border-[#11111108] p-5 min-h-[120px]">
+          <div className="rounded-[16px] bg-[#fcfcfb] border border-[#eceae4] p-5 min-h-[120px]">
             {annotatedWords.length > 0 ? (
-              <p className="text-[15px] leading-[1.8] flex flex-wrap gap-x-1.5 gap-y-1">
+              <p className="text-[15px] leading-[1.85] flex flex-wrap gap-x-1.5 gap-y-1">
                 {annotatedWords.map((item) => {
                   const showFiller =
                     item.isFiller && (transcriptFilter === 'all' || transcriptFilter === 'fillers');
@@ -636,7 +636,7 @@ export default function PracticeReportView({
                           ? 'px-1.5 py-0.5 rounded bg-[#fee2e2] text-[#991b1b] font-semibold'
                           : showHedge
                           ? 'px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#92400e] font-medium'
-                          : 'text-[#111111]'
+                          : 'text-[#000000]'
                       }
                     >
                       {item.word}
@@ -645,7 +645,7 @@ export default function PracticeReportView({
                 })}
               </p>
             ) : (
-              <p className="text-[13.5px] text-[#6f6f6f] italic">
+              <p className="text-[13.5px] text-[#4d5763] italic">
                 No audible transcript was recorded in this session.
               </p>
             )}
@@ -656,25 +656,25 @@ export default function PracticeReportView({
       {/* TAB 3: REWRITE & VOCAB */}
       {activeTab === 'rewrite' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-7 space-y-5">
+          <div className={`${report.vocabUpgrades.length > 0 || report.mediaPick ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-5`}>
             {report.confidentRewrite ? (
-              <div className="bg-white rounded-[26px] border border-[#1111110d] p-6 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="surface-dualite p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563eb]">
-                      Prompt-Aligned Model Answer
-                    </span>
-                    <h3 className="text-[17px] font-semibold text-[#111111] mt-0.5">
-                      AI Confident Rewrite
+                    <h3 className="font-serif-display text-[24px] leading-tight text-[#000000]">
+                      Confident <span className="italic">rewrite</span>
                     </h3>
+                    <p className="text-[12.5px] text-[#4d5763] mt-0.5">
+                      Prompt-aligned model phrasing to shadow aloud
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setRewriteRate((r) => (r === 1 ? 0.85 : 1))}
-                      className={`pill-taffy px-3 py-1.5 text-[12px] font-semibold cursor-pointer ${
-                        rewriteRate === 0.85 ? 'border-[#2563eb] text-[#2563eb] bg-[#eff6ff]' : 'text-[#6f6f6f]'
+                      className={`pill-taffy px-3 py-1.5 text-[12px] font-medium cursor-pointer ${
+                        rewriteRate === 0.85 ? '!border-[#1082fe] text-[#1082fe] !bg-[#eff6ff]' : 'text-[#4d5763]'
                       }`}
                     >
                       {rewriteRate === 0.85 ? '0.85× Slow' : '1.0× Speed'}
@@ -696,20 +696,20 @@ export default function PracticeReportView({
                         ].filter(Boolean);
                         void playSegments(segs, { rate: rewriteRate, direction: 'warm' });
                       }}
-                      className={`pill-taffy px-3.5 py-1.5 text-[12.5px] font-semibold cursor-pointer gap-1.5 ${
-                        ttsPlaying ? 'bg-[#111111] text-white border-[#111111]' : 'text-[#111111] hover:border-[#2563eb]'
+                      className={`pill-taffy px-3.5 py-1.5 text-[12.5px] font-medium cursor-pointer gap-1.5 ${
+                        ttsPlaying ? '!bg-[#000000] text-white !border-[#000000]' : 'text-[#000000] hover:border-[#1082fe]'
                       }`}
                     >
-                      <Volume2 className={`w-3.5 h-3.5 ${ttsPlaying ? 'text-[#60a5fa]' : 'text-[#2563eb]'}`} />
+                      <Volume2 className={`w-3.5 h-3.5 ${ttsPlaying ? 'text-[#60a5fa]' : 'text-[#1082fe]'}`} />
                       {ttsLoading ? 'Generating voice...' : ttsPlaying ? 'Stop voice' : 'Hear Rewrite'}
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-3 text-[13.5px] text-[#4b5563]">
+                <div className="space-y-3 text-[13.5px] text-[#4d5763]">
                   {(
                     [
-                      { key: 'Hook', text: report.confidentRewrite.hook, color: 'text-[#2563eb]' },
+                      { key: 'Hook', text: report.confidentRewrite.hook, color: 'text-[#1082fe]' },
                       { key: 'Core Point', text: report.confidentRewrite.point, color: 'text-[#059669]' },
                       { key: 'Concrete Example', text: report.confidentRewrite.example, color: 'text-[#ea580c]' },
                       { key: 'Closing Line', text: report.confidentRewrite.close, color: 'text-[#7c3aed]' },
@@ -719,22 +719,22 @@ export default function PracticeReportView({
                     .map((item, idx) => (
                       <div
                         key={item.key}
-                        className={`rounded-2xl p-3.5 border transition-colors ${
+                        className={`rounded-[14px] p-3.5 border transition-colors ${
                           ttsPlaying && activeRewriteSegment === idx
-                            ? 'bg-[#eff6ff] border-[#2563eb]'
-                            : 'bg-[#fafaf8] border-[#11111108]'
+                            ? 'bg-[#eff6ff] border-[#1082fe]'
+                            : 'bg-[#fcfcfb] border-[#eceae4]'
                         }`}
                       >
-                        <p className={`text-[11px] font-semibold uppercase tracking-wider mb-1 ${item.color}`}>
+                        <p className={`text-[12px] font-semibold mb-1 ${item.color}`}>
                           {item.key}
                         </p>
-                        <p className="text-[#111111] leading-relaxed">{item.text}</p>
+                        <p className="text-[#000000] leading-relaxed">{item.text}</p>
                       </div>
                     ))}
                 </div>
 
-                <div className="pt-2 border-t border-[#11111108] flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-[12.5px] text-[#6f6f6f]">
+                <div className="pt-3 border-t border-[#eceae4] flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-[12.5px] text-[#4d5763]">
                     Hear the cadence, then lock it in with a 25-second delivery sprint.
                   </p>
                   <button
@@ -743,161 +743,169 @@ export default function PracticeReportView({
                       stopTts();
                       setShowShadowModal(true);
                     }}
-                    className="btn-taffy-dark !px-4 !py-2 !text-[12.5px]"
+                    className="btn-brilliant-primary !pl-4 !pr-2 !py-1.5 !text-[12.5px] gap-2.5"
                   >
-                    Shadow Now (25s) <ArrowRight className="w-3.5 h-3.5" />
+                    <span>Shadow Now (25s)</span>
+                    <span className="w-5 h-5 rounded-full bg-white text-[#1082fe] inline-flex items-center justify-center shrink-0">
+                      <ArrowRight className="w-3 h-3 stroke-[2.25]" />
+                    </span>
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="bg-white rounded-[26px] border border-[#1111110d] p-6 text-[13.5px] text-[#6f6f6f]">
+              <div className="surface-dualite p-6 text-[13.5px] text-[#4d5763]">
                 Add a Groq API key and speak a full 20–60s answer to unlock a prompt-aligned rewrite.
               </div>
             )}
 
             {report.nextDrill && (
-              <div className="rounded-[24px] bg-[#111111] text-white p-5 space-y-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#60a5fa]">
-                  Recommended Next Drill
+              <div className="rounded-[20px] bg-[#0a0a0c] border border-white/10 text-white p-5 sm:p-6 space-y-3">
+                <p className="text-[12px] font-medium text-[#60a5fa]">
+                  Recommended next drill
                 </p>
-                <p className="text-[13.5px] text-white/90 leading-relaxed">{report.nextDrill}</p>
+                <p className="text-[13.5px] text-white/85 leading-relaxed">{report.nextDrill}</p>
                 {onLaunchNextDrill && (
                   <button
                     type="button"
                     onClick={() => onLaunchNextDrill(report.nextDrill!)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white text-[#111111] px-4 py-2 text-[12.5px] font-semibold hover:bg-[#f5f5f3] cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-full bg-white text-[#000000] pl-4 pr-2 py-1.5 text-[12.5px] font-medium hover:bg-white/90 transition-colors cursor-pointer"
                   >
-                    Practice this drill <ArrowRight className="w-3.5 h-3.5" />
+                    <span>Practice this drill</span>
+                    <span className="w-5 h-5 rounded-full bg-[#0a0a0c] text-white inline-flex items-center justify-center shrink-0">
+                      <ArrowRight className="w-3 h-3 stroke-[2.25]" />
+                    </span>
                   </button>
                 )}
               </div>
             )}
           </div>
 
-          <div className="lg:col-span-5 space-y-5">
-            {report.vocabUpgrades.length > 0 && (
-              <div className="bg-white rounded-[26px] border border-[#1111110d] p-6 space-y-3.5">
-                <h3 className="text-[16px] font-semibold text-[#111111] flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-[#2563eb]" /> Vocabulary Upgrades
-                </h3>
-                <div className="space-y-2.5">
-                  {report.vocabUpgrades.map((v) => {
-                    const alreadySaved = savedVocabIds.has(v.id);
-                    return (
-                      <div
-                        key={v.id}
-                        className="rounded-2xl bg-[#fafaf8] border border-[#11111108] p-3.5 flex items-start justify-between gap-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-[11.5px] text-[#9a9a9a] line-through">{v.weak}</p>
-                          <p className="text-[14px] font-semibold text-[#111111]">→ {v.strong}</p>
-                          <p className="text-[12px] text-[#6f6f6f] mt-0.5">{v.example}</p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={alreadySaved}
-                          onClick={() => onSaveVocabUpgrade({ ...v, track: trackId })}
-                          className={`px-3 py-1.5 rounded-full text-[11.5px] font-semibold shrink-0 cursor-pointer inline-flex items-center gap-1 ${
-                            alreadySaved
-                              ? 'bg-[#e1f0e7] text-[#047857]'
-                              : 'bg-[#111111] text-white hover:bg-[#2a2a2a]'
-                          }`}
+          {(report.vocabUpgrades.length > 0 || report.mediaPick) && (
+            <div className="lg:col-span-5 space-y-5">
+              {report.vocabUpgrades.length > 0 && (
+                <div className="surface-dualite p-6 space-y-3.5">
+                  <h3 className="text-[16px] font-semibold text-[#000000] flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4 text-[#1082fe]" /> Vocabulary Upgrades
+                  </h3>
+                  <div className="space-y-2.5">
+                    {report.vocabUpgrades.map((v) => {
+                      const alreadySaved = savedVocabIds.has(v.id);
+                      return (
+                        <div
+                          key={v.id}
+                          className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3.5 flex items-start justify-between gap-3"
                         >
-                          {alreadySaved ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                          {alreadySaved ? 'Saved' : 'Save'}
-                        </button>
-                      </div>
-                    );
-                  })}
+                          <div className="min-w-0">
+                            <p className="text-[11.5px] text-[#7c8490] line-through">{v.weak}</p>
+                            <p className="text-[14px] font-semibold text-[#000000]">→ {v.strong}</p>
+                            <p className="text-[12px] text-[#4d5763] mt-0.5">{v.example}</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={alreadySaved}
+                            onClick={() => onSaveVocabUpgrade({ ...v, track: trackId })}
+                            className={`px-3 py-1.5 rounded-full text-[11.5px] font-medium shrink-0 cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                              alreadySaved
+                                ? 'bg-[#e1f0e7] text-[#047857]'
+                                : 'bg-[#000000] text-white hover:bg-[#1f2937]'
+                            }`}
+                          >
+                            {alreadySaved ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                            {alreadySaved ? 'Saved' : 'Save'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {report.mediaPick && (
-              <div className="bg-white rounded-[26px] border border-[#1111110d] p-6 space-y-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563eb]">
-                  Recommended {report.mediaPick.type}
-                </span>
-                <p className="text-[15px] font-semibold text-[#111111]">{report.mediaPick.title}</p>
-                <p className="text-[13px] text-[#6f6f6f]">{report.mediaPick.why}</p>
-              </div>
-            )}
-          </div>
+              {report.mediaPick && (
+                <div className="surface-dualite p-6 space-y-2">
+                  <span className="text-[12px] font-medium text-[#1082fe]">
+                    Recommended {report.mediaPick.type}
+                  </span>
+                  <p className="text-[15px] font-semibold text-[#000000]">{report.mediaPick.title}</p>
+                  <p className="text-[13px] text-[#4d5763]">{report.mediaPick.why}</p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
       {/* TAB 4: DELIVERY & SENSORS */}
       {activeTab === 'delivery' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-[#1111110d] p-5 space-y-2">
-            <p className="text-[12px] text-[#6f6f6f] flex items-center gap-1.5">
-              <Eye className="w-4 h-4 text-[#2563eb]" /> Eye Contact
+          <div className="surface-dualite !rounded-[16px] p-5 space-y-2">
+            <p className="text-[12px] text-[#4d5763] flex items-center gap-1.5">
+              <Eye className="w-4 h-4 text-[#1082fe]" /> Eye Contact
             </p>
-            <p className="text-[26px] font-semibold text-[#111111]">
+            <p className="text-[26px] font-semibold tabular-nums text-[#000000]">
               {report.eyeContactPct !== null ? `${report.eyeContactPct}%` : '—'}
             </p>
-            <p className="text-[12px] text-[#6f6f6f]">
+            <p className="text-[12px] text-[#4d5763]">
               {report.eyeContactPct !== null ? 'Iris/head alignment with lens' : 'Camera was off'}
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#1111110d] p-5 space-y-2">
-            <p className="text-[12px] text-[#6f6f6f] flex items-center gap-1.5">
+          <div className="surface-dualite !rounded-[16px] p-5 space-y-2">
+            <p className="text-[12px] text-[#4d5763] flex items-center gap-1.5">
               <UserCheck className="w-4 h-4 text-[#059669]" /> Posture Stability
             </p>
-            <p className="text-[26px] font-semibold text-[#111111]">
+            <p className="text-[26px] font-semibold tabular-nums text-[#000000]">
               {report.posturePct !== null ? `${report.posturePct}%` : '—'}
             </p>
-            <p className="text-[12px] text-[#6f6f6f]">
+            <p className="text-[12px] text-[#4d5763]">
               {report.posturePct !== null ? 'Centered framing stability' : 'Camera was off'}
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#1111110d] p-5 space-y-2">
-            <p className="text-[12px] text-[#6f6f6f] flex items-center gap-1.5">
-              <Volume2 className="w-4 h-4 text-[#2563eb]" /> Vocal Projection
+          <div className="surface-dualite !rounded-[16px] p-5 space-y-2">
+            <p className="text-[12px] text-[#4d5763] flex items-center gap-1.5">
+              <Volume2 className="w-4 h-4 text-[#1082fe]" /> Vocal Projection
             </p>
-            <p className="text-[26px] font-semibold text-[#111111]">
+            <p className="text-[26px] font-semibold tabular-nums text-[#000000]">
               {report.volumeDb !== null ? `${report.volumeDb} dBFS` : '—'}
             </p>
-            <p className="text-[12px] text-[#6f6f6f]">{getVolumeLabel(report.volumeDb)}</p>
+            <p className="text-[12px] text-[#4d5763]">{getVolumeLabel(report.volumeDb)}</p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#1111110d] p-5 space-y-2">
-            <p className="text-[12px] text-[#6f6f6f] flex items-center gap-1.5">
+          <div className="surface-dualite !rounded-[16px] p-5 space-y-2">
+            <p className="text-[12px] text-[#4d5763] flex items-center gap-1.5">
               <BookOpen className="w-4 h-4 text-[#059669]" /> Lexical Diversity
             </p>
-            <p className="text-[26px] font-semibold text-[#111111]">
+            <p className="text-[26px] font-semibold tabular-nums text-[#000000]">
               {report.metrics ? `${report.metrics.lexicalDiversityPct}%` : '—'}
             </p>
-            <p className="text-[12px] text-[#6f6f6f]">
+            <p className="text-[12px] text-[#4d5763]">
               {report.metrics ? `${report.metrics.uniqueWordCount} unique of ${wordCount} words` : 'No speech'}
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#1111110d] p-5 space-y-2">
-            <p className="text-[12px] text-[#6f6f6f] flex items-center gap-1.5">
+          <div className="surface-dualite !rounded-[16px] p-5 space-y-2">
+            <p className="text-[12px] text-[#4d5763] flex items-center gap-1.5">
               <Mic className="w-4 h-4 text-[#ef4444]" /> Filler Density
             </p>
-            <p className="text-[26px] font-semibold text-[#111111]">
+            <p className="text-[26px] font-semibold tabular-nums text-[#000000]">
               {report.fillerCount}{' '}
-              <span className="text-[14px] font-normal text-[#6f6f6f]">({fillerRatePer100}%)</span>
+              <span className="text-[14px] font-normal text-[#4d5763]">({fillerRatePer100}%)</span>
             </p>
-            <p className="text-[12px] text-[#6f6f6f]">
+            <p className="text-[12px] text-[#4d5763]">
               {report.fillerCount === 0 ? 'Zero fillers detected' : 'Fillers per 100 words'}
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#1111110d] p-5 space-y-2">
-            <p className="text-[12px] text-[#6f6f6f] flex items-center gap-1.5">
+          <div className="surface-dualite !rounded-[16px] p-5 space-y-2">
+            <p className="text-[12px] text-[#4d5763] flex items-center gap-1.5">
               <Gauge className="w-4 h-4 text-[#ea580c]" /> Sentence Control
             </p>
-            <p className="text-[26px] font-semibold text-[#111111]">
+            <p className="text-[26px] font-semibold tabular-nums text-[#000000]">
               {report.metrics && report.metrics.avgSentenceLength > 0
                 ? `${report.metrics.avgSentenceLength} w/sent`
                 : '—'}
             </p>
-            <p className="text-[12px] text-[#6f6f6f]">
+            <p className="text-[12px] text-[#4d5763]">
               {report.metrics ? `${report.metrics.sentenceCount} sentences · ${hedgeCount} hedges` : '—'}
             </p>
           </div>

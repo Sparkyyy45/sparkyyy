@@ -154,9 +154,9 @@ export default function ShadowSprintModal({
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 bg-[#111111]/60 backdrop-blur-sm flex items-center justify-center p-3.5 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[#0a0a0c]/55 backdrop-blur-sm flex items-center justify-center p-3.5 sm:p-5 overflow-y-auto"
     >
-      <div className="bg-white rounded-[28px] max-w-[660px] w-full p-5 sm:p-7 space-y-5 shadow-2xl border border-[#11111110] my-auto">
+      <div className="surface-dualite max-w-[660px] w-full p-5 sm:p-7 space-y-5 my-auto">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <SparkyyyMascot
@@ -164,10 +164,10 @@ export default function ShadowSprintModal({
               mood={phase === 'done' ? (improved ? 'celebrate' : 'wave') : 'wave'}
             />
             <div>
-              <h3 id="shadow-modal-title" className="text-[18px] font-semibold text-[#111111]">
-                Shadow Sprint · Match the Upgrade
+              <h3 id="shadow-modal-title" className="font-serif-display text-[24px] leading-tight text-[#000000]">
+                Shadow <span className="italic">sprint</span>
               </h3>
-              <p className="text-[12.5px] text-[#6f6f6f]">
+              <p className="text-[12.5px] text-[#4d5763]">
                 Deliver the rewritten answer aloud in ~25 seconds to lock in cleaner rhythm.
               </p>
             </div>
@@ -180,7 +180,7 @@ export default function ShadowSprintModal({
               stopListening();
               onClose();
             }}
-            className="w-8 h-8 rounded-full bg-[#f5f5f3] flex items-center justify-center cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[#4d5763] hover:text-[#000000] flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -191,39 +191,39 @@ export default function ShadowSprintModal({
           {sections.map((sec, idx) => (
             <div
               key={sec.label}
-              className={`rounded-2xl px-4 py-3 border transition-colors ${
+              className={`rounded-[14px] px-4 py-3 border transition-colors ${
                 activeIndex === idx
-                  ? 'bg-[#eff6ff] border-[#2563eb]'
-                  : 'bg-[#fafaf8] border-[#11111108]'
+                  ? 'bg-[#eff6ff] border-[#1082fe]'
+                  : 'bg-[#fcfcfb] border-[#eceae4]'
               }`}
             >
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#2563eb]">
+              <span className="text-[11.5px] font-semibold text-[#1082fe]">
                 {sec.label}
               </span>
-              <p className="text-[14px] text-[#111111] leading-relaxed mt-0.5">{sec.text}</p>
+              <p className="text-[14px] text-[#000000] leading-relaxed mt-0.5">{sec.text}</p>
             </div>
           ))}
         </div>
 
         {/* Controls / Results */}
         {phase === 'ready' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1111110a]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#eceae4]">
             <button
               type="button"
               onClick={() => {
                 if (isPlaying) stopAudio();
                 else void playSegments(sections.map((s) => s.text), { rate: 0.92, direction: 'warm' });
               }}
-              className="pill-taffy px-4 py-2 text-[13px] font-semibold text-[#111111] gap-1.5 cursor-pointer"
+              className="pill-taffy px-4 py-2 text-[13px] font-medium text-[#000000] gap-1.5 cursor-pointer"
             >
-              <Volume2 className="w-4 h-4 text-[#2563eb]" />
+              <Volume2 className="w-4 h-4 text-[#1082fe]" />
               {isPlaying ? 'Stop guide audio' : 'Listen first'}
             </button>
 
             <button
               type="button"
               onClick={handleStartSprint}
-              className="btn-brilliant-primary !px-6 !py-2.5 !text-[14px]"
+              className="btn-brilliant-primary !px-5 !py-2.5 !text-[13.5px] gap-2"
             >
               <Mic className="w-4 h-4" />
               Start 25s Shadow
@@ -232,14 +232,14 @@ export default function ShadowSprintModal({
         )}
 
         {phase === 'running' && (
-          <div className="space-y-3 pt-2 border-t border-[#1111110a]">
+          <div className="space-y-3 pt-3 border-t border-[#eceae4]">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444] animate-pulse" />
-                <span className="font-mono text-[15px] font-bold text-[#111111]">
+                <span className="font-mono text-[15px] font-semibold tabular-nums text-[#000000]">
                   00:{String(remaining).padStart(2, '0')}
                 </span>
-                <span className="text-[12.5px] text-[#6f6f6f]">
+                <span className="text-[12.5px] text-[#4d5763] tabular-nums">
                   {shadowStats.wordCount} words · {shadowStats.fillers} fillers
                 </span>
               </div>
@@ -247,13 +247,13 @@ export default function ShadowSprintModal({
               <button
                 type="button"
                 onClick={finishSprint}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#ef4444] text-white px-4 py-2 text-[13px] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#ef4444] text-white px-4 py-2 text-[13px] font-medium cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5 fill-current" /> Done
               </button>
             </div>
 
-            <div className="rounded-2xl bg-[#111111] text-white p-4 min-h-[68px] text-[13.5px] leading-relaxed">
+            <div className="rounded-[14px] bg-[#0a0a0c] border border-white/10 text-white p-4 min-h-[68px] text-[13.5px] leading-relaxed">
               {combinedSpoken || (
                 <span className="text-white/55 italic">
                   {isSupported
@@ -266,32 +266,32 @@ export default function ShadowSprintModal({
         )}
 
         {phase === 'done' && (
-          <div className="space-y-4 pt-2 border-t border-[#1111110a]">
+          <div className="space-y-4 pt-3 border-t border-[#eceae4]">
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-2xl bg-[#fafaf8] border border-[#11111108] p-3.5 text-center">
-                <p className="text-[11px] font-semibold uppercase text-[#6f6f6f]">Rewrite Match</p>
-                <p className="text-[20px] font-bold text-[#2563eb] mt-0.5">
+              <div className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3.5 text-center">
+                <p className="text-[11.5px] font-medium text-[#4d5763]">Rewrite Match</p>
+                <p className="text-[20px] font-semibold tabular-nums text-[#1082fe] mt-0.5">
                   {shadowStats.coveragePct}%
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#fafaf8] border border-[#11111108] p-3.5 text-center">
-                <p className="text-[11px] font-semibold uppercase text-[#6f6f6f]">Pace</p>
-                <p className="text-[20px] font-bold text-[#111111] mt-0.5">
+              <div className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3.5 text-center">
+                <p className="text-[11.5px] font-medium text-[#4d5763]">Pace</p>
+                <p className="text-[20px] font-semibold tabular-nums text-[#000000] mt-0.5">
                   {shadowStats.wpm > 0 ? `${shadowStats.wpm}` : '—'}
                 </p>
-                <p className="text-[10.5px] text-[#6f6f6f]">
+                <p className="text-[11px] text-[#4d5763] tabular-nums">
                   was {originalWpm > 0 ? `${originalWpm}` : '—'} WPM
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#fafaf8] border border-[#11111108] p-3.5 text-center">
-                <p className="text-[11px] font-semibold uppercase text-[#6f6f6f]">Fillers</p>
-                <p className="text-[20px] font-bold text-[#059669] mt-0.5">{shadowStats.fillers}</p>
-                <p className="text-[10.5px] text-[#6f6f6f]">was {originalFillers}</p>
+              <div className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3.5 text-center">
+                <p className="text-[11.5px] font-medium text-[#4d5763]">Fillers</p>
+                <p className="text-[20px] font-semibold tabular-nums text-[#059669] mt-0.5">{shadowStats.fillers}</p>
+                <p className="text-[11px] text-[#4d5763] tabular-nums">was {originalFillers}</p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[13px] font-medium text-[#111111]">
+              <p className="text-[13px] font-medium text-[#000000]">
                 {improved
                   ? 'Clean muscle-memory upgrade — notice how much tighter that sounded!'
                   : 'Nice warm-up! Hit Retry to lock in the phrasing without rushing.'}
@@ -299,9 +299,9 @@ export default function ShadowSprintModal({
               <button
                 type="button"
                 onClick={handleStartSprint}
-                className="pill-taffy px-4 py-2 text-[13px] font-semibold text-[#111111] gap-1.5 cursor-pointer"
+                className="pill-taffy px-4 py-2 text-[13px] font-medium text-[#000000] gap-1.5 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Retry Sprint
+                <RotateCcw className="w-3.5 h-3.5 text-[#1082fe]" /> Retry Sprint
               </button>
             </div>
           </div>
