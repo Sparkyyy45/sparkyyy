@@ -10,12 +10,12 @@ import {
   Users,
   Rocket,
   MessageSquare,
-  Check,
   ArrowRight,
   ArrowLeft,
   Sparkles,
 } from 'lucide-react';
 import SparkyyyMascot from './SparkyyyMascot';
+import { PixlCheckbox, PixlRadioDot } from './ui/PixlControls';
 
 const GOAL_OPTIONS = [
   {
@@ -94,6 +94,7 @@ export default function OnboardingFlow() {
   const [currentStage, setCurrentStage] = useState<string>('nervous');
   const [problems, setProblems] = useState<string[]>(['blanking', 'fillers']);
   const [saving, setSaving] = useState(false);
+  const [syncWarning, setSyncWarning] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -165,10 +166,11 @@ export default function OnboardingFlow() {
 
   async function handleFinishOnboarding() {
     setSaving(true);
+    setSyncWarning(false);
     const chosenStage = STAGE_OPTIONS.find((s) => s.id === currentStage) || STAGE_OPTIONS[1];
 
     try {
-      await fetch('/api/auth/onboarding', {
+      const res = await fetch('/api/auth/onboarding', {
         method: 'POST',
         headers: await csrfHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'same-origin',
@@ -180,6 +182,9 @@ export default function OnboardingFlow() {
           onboarding_completed: true,
         }),
       });
+      if (!res.ok) {
+        setSyncWarning(true);
+      }
 
       const raw = localStorage.getItem('sparkyyy_profile');
       const existing = raw ? JSON.parse(raw) : {};
@@ -196,7 +201,7 @@ export default function OnboardingFlow() {
       );
       localStorage.setItem('wf_track', GOAL_OPTIONS.find((g) => g.id === selectedGoals[0])?.label || 'HR & Behavioral');
     } catch {
-      // ignore remote error, local state persists
+      setSyncWarning(true);
     } finally {
       setSaving(false);
       setStep(4);
@@ -208,25 +213,25 @@ export default function OnboardingFlow() {
   const progressPct = step === 4 ? 100 : (step / 3) * 100;
 
   return (
-    <div className="min-h-screen haze-hero flex flex-col">
+    <div className="min-h-screen haze-hero text-[#000000] flex flex-col">
       {/* Minimal Header */}
-      <header className="max-w-[960px] w-full mx-auto px-5 md:px-8 h-[80px] flex items-center justify-between gap-4">
+      <header className="max-w-[960px] w-full mx-auto px-4 sm:px-6 md:px-8 h-[76px] flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2 shrink-0">
-          <SparkyyyMascot size={30} animate={false} />
-          <span className="font-brand text-[21px] font-extrabold tracking-[-0.04em] text-[#111111]">
+          <SparkyyyMascot size={28} animate={false} />
+          <span className="font-brand text-[19px] sm:text-[21px] font-extrabold tracking-[-0.04em] text-[#000000]">
             sparkyyy
           </span>
         </Link>
 
         {/* Clean Progress Bar */}
-        <div className="flex-1 max-w-[260px]">
-          <div className="flex justify-between text-[11.5px] font-medium text-[#6f6f6f] mb-1.5">
+        <div className="flex-1 max-w-[240px] min-w-[90px]">
+          <div className="flex justify-between text-[11px] font-medium text-[#4d5763] mb-1.5 tabular-nums">
             <span>{step <= 3 ? `Step ${step} of 3` : 'Calibrated'}</span>
             <span>{Math.round(progressPct)}%</span>
           </div>
-          <div className="h-1.5 w-full rounded-full bg-[#11111112] overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-[#eceae4] overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#2563eb] transition-all duration-300"
+              className="h-full rounded-full bg-[#1082fe] transition-all duration-300 ease-out"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -234,33 +239,33 @@ export default function OnboardingFlow() {
 
         <Link
           href="/"
-          className="text-[13px] font-medium text-[#6f6f6f] hover:text-[#111111] transition-colors shrink-0"
+          className="text-[12.5px] sm:text-[13px] font-medium text-[#4d5763] hover:text-[#000000] transition-colors shrink-0"
         >
-          Skip for now
+          Skip
         </Link>
       </header>
 
       {/* Main Content */}
-      <main id="main-content" className="flex-1 flex items-center justify-center px-5 py-8 md:py-12">
+      <main id="main-content" className="flex-1 flex items-center justify-center px-4 sm:px-5 py-7 md:py-12">
         <div className="w-full max-w-[660px]">
           {step <= 3 ? (
-            <div className="glass-card rounded-[32px] p-7 sm:p-10 md:p-11">
+            <div className="surface-dualite pixl-modal-enter p-6 sm:p-10 md:p-11">
               {/* Step 1: Goals / What they have coming up */}
               {step === 1 && (
-                <div>
-                  <div className="flex items-center gap-3 mb-6">
-                    <SparkyyyMascot size={52} mood="wave" />
+                <div key="step-1" className="pixl-fade-slide">
+                  <div className="flex items-center gap-3.5 mb-5">
+                    <SparkyyyMascot size={50} mood="wave" />
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563eb]">
+                      <p className="text-[12px] font-medium text-[#1082fe]">
                         Hey {userName}
                       </p>
-                      <h1 className="text-[26px] sm:text-[32px] font-medium tracking-[-0.035em] leading-[1.1] text-[#111111]">
+                      <h1 className="font-serif-display text-[32px] sm:text-[38px] leading-[1.06] text-[#000000]">
                         What do you have{' '}
-                        <span className="font-serif-italic text-[#2563eb]">coming up</span> right now?
+                        <span className="italic text-[#1082fe]">coming up</span> right now?
                       </h1>
                     </div>
                   </div>
-                  <p className="text-[14.5px] text-[#6f6f6f] mb-6">
+                  <p className="text-[14.5px] text-[#4d5763] mb-6">
                     Pick one or more — sparkyyy tailors your prompts and grading rubric around these.
                   </p>
 
@@ -274,27 +279,30 @@ export default function OnboardingFlow() {
                           type="button"
                           onClick={() => toggleGoal(g.id)}
                           aria-pressed={active}
-                          className={`p-4 rounded-[20px] border text-left transition-all cursor-pointer flex items-start gap-3 ${
+                          className={`group p-4 rounded-[16px] border text-left transition-all cursor-pointer flex items-start gap-3 ${
                             active
-                              ? 'bg-[#eff6ff] border-[#2563eb] shadow-sm'
-                              : 'bg-white border-[#11111112] hover:bg-[#fafaf8]'
+                              ? 'bg-[#eff6ff]/70 border-[#1082fe] shadow-[0_1px_2px_rgba(16,130,254,0.08)]'
+                              : 'bg-[#fcfcfb] border-[#e8e6e1] hover:bg-white hover:border-[#d2cec5]'
                           }`}
                         >
                           <span
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                              active ? 'bg-[#2563eb] text-white' : 'bg-[#f4f4f2] text-[#111111]'
+                            className={`w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0 transition-colors ${
+                              active ? 'bg-[#1082fe] text-white' : 'bg-[#f3f2ee] text-[#000000]'
                             }`}
                           >
                             <Icon className="w-4 h-4" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-[14px] font-semibold text-[#111111] leading-snug">
+                            <p className="text-[14px] font-semibold text-[#000000] leading-snug">
                               {g.label}
                             </p>
-                            <p className="text-[12px] text-[#6f6f6f] mt-0.5 leading-snug">
+                            <p className="text-[12px] text-[#4d5763] mt-0.5 leading-snug">
                               {g.desc}
                             </p>
                           </div>
+                          <span className="mt-0.5">
+                            <PixlCheckbox checked={active} decorative size="sm" />
+                          </span>
                         </button>
                       );
                     })}
@@ -304,10 +312,12 @@ export default function OnboardingFlow() {
                     <button
                       type="button"
                       onClick={() => setStep(2)}
-                      className="btn-taffy-dark !px-7 !py-3.5"
+                      className="btn-brilliant-primary !pl-6 !pr-3 !py-2.5 gap-2.5"
                     >
                       <span>Continue</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <span className="w-6 h-6 rounded-full bg-white text-[#1082fe] inline-flex items-center justify-center">
+                        <ArrowRight className="w-3.5 h-3.5 stroke-[2.25]" />
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -315,16 +325,16 @@ export default function OnboardingFlow() {
 
               {/* Step 2: Current stage */}
               {step === 2 && (
-                <div>
+                <div key="step-2" className="pixl-fade-slide">
                   <div className="mb-6">
-                    <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563eb] mb-1">
+                    <p className="text-[12px] font-medium text-[#1082fe] mb-1">
                       Current baseline
                     </p>
-                    <h1 className="text-[26px] sm:text-[32px] font-medium tracking-[-0.035em] leading-[1.1] text-[#111111]">
+                    <h1 className="font-serif-display text-[32px] sm:text-[38px] leading-[1.06] text-[#000000]">
                       Where are you at{' '}
-                      <span className="font-serif-italic text-[#2563eb]">right now?</span>
+                      <span className="italic text-[#1082fe]">right now?</span>
                     </h1>
-                    <p className="text-[14.5px] text-[#6f6f6f] mt-1.5">
+                    <p className="text-[14.5px] text-[#4d5763] mt-1.5">
                       This decides how much on-screen scaffolding you see during your first drills.
                     </p>
                   </div>
@@ -338,25 +348,17 @@ export default function OnboardingFlow() {
                           type="button"
                           onClick={() => setCurrentStage(s.id)}
                           aria-pressed={active}
-                          className={`w-full p-5 rounded-[20px] border text-left transition-all cursor-pointer flex items-center justify-between gap-4 ${
+                          className={`group w-full p-5 rounded-[16px] border text-left transition-all cursor-pointer flex items-center justify-between gap-4 ${
                             active
-                              ? 'bg-[#eff6ff] border-[#2563eb] shadow-sm'
-                              : 'bg-white border-[#11111112] hover:bg-[#fafaf8]'
+                              ? 'bg-[#eff6ff]/70 border-[#1082fe] shadow-[0_1px_2px_rgba(16,130,254,0.08)]'
+                              : 'bg-[#fcfcfb] border-[#e8e6e1] hover:bg-white hover:border-[#d2cec5]'
                           }`}
                         >
                           <div>
-                            <p className="text-[15px] font-semibold text-[#111111]">{s.title}</p>
-                            <p className="text-[13px] text-[#6f6f6f] mt-0.5">{s.desc}</p>
+                            <p className="text-[15px] font-semibold text-[#000000]">{s.title}</p>
+                            <p className="text-[13px] text-[#4d5763] mt-0.5">{s.desc}</p>
                           </div>
-                          <span
-                            className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 ${
-                              active
-                                ? 'bg-[#2563eb] border-[#2563eb] text-white'
-                                : 'border-[#11111122] bg-white'
-                            }`}
-                          >
-                            {active && <Check className="w-3.5 h-3.5 stroke-[2.8]" />}
-                          </span>
+                          <PixlRadioDot selected={active} />
                         </button>
                       );
                     })}
@@ -366,17 +368,19 @@ export default function OnboardingFlow() {
                     <button
                       type="button"
                       onClick={() => setStep(1)}
-                      className="pill-taffy px-5 py-3 text-[13.5px] font-medium text-[#111111] hover:bg-[#f7f7f7] cursor-pointer inline-flex items-center gap-1.5"
+                      className="pill-taffy px-5 py-3 text-[13.5px] font-medium text-[#000000] cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      <ArrowLeft className="w-4 h-4" /> Back
+                      <ArrowLeft className="w-4 h-4 text-[#4d5763]" /> Back
                     </button>
                     <button
                       type="button"
                       onClick={() => setStep(3)}
-                      className="btn-taffy-dark !px-7 !py-3.5"
+                      className="btn-brilliant-primary !pl-6 !pr-3 !py-2.5 gap-2.5"
                     >
                       <span>Continue</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <span className="w-6 h-6 rounded-full bg-white text-[#1082fe] inline-flex items-center justify-center">
+                        <ArrowRight className="w-3.5 h-3.5 stroke-[2.25]" />
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -384,22 +388,21 @@ export default function OnboardingFlow() {
 
               {/* Step 3: Speaking Problems */}
               {step === 3 && (
-                <div>
+                <div key="step-3" className="pixl-fade-slide">
                   <div className="mb-6">
-                    <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563eb] mb-1">
+                    <p className="text-[12px] font-medium text-[#1082fe] mb-1">
                       What to fix first
                     </p>
-                    <h1 className="text-[26px] sm:text-[32px] font-medium tracking-[-0.035em] leading-[1.1] text-[#111111]">
+                    <h1 className="font-serif-display text-[32px] sm:text-[38px] leading-[1.06] text-[#000000]">
                       What holds you back{' '}
-                      <span className="font-serif-italic text-[#2563eb]">the most?</span>
+                      <span className="italic text-[#1082fe]">the most?</span>
                     </h1>
-                    <p className="text-[14.5px] text-[#6f6f6f] mt-1.5">
-                      Pick everything that frustrates you when speaking — sparkyyy focuses live
-                      alerts on these.
+                    <p className="text-[14.5px] text-[#4d5763] mt-1.5">
+                      Pick at least one habit — sparkyyy focuses live alerts on these.
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2.5 mb-9">
+                  <div className="flex flex-wrap gap-2.5 mb-8">
                     {PROBLEM_OPTIONS.map((p) => {
                       const active = problems.includes(p.id);
                       return (
@@ -408,13 +411,13 @@ export default function OnboardingFlow() {
                           type="button"
                           onClick={() => toggleProblem(p.id)}
                           aria-pressed={active}
-                          className={`px-4 py-3 rounded-[16px] border text-[13.5px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
+                          className={`group px-3.5 py-2.5 rounded-[12px] border text-[13.5px] font-medium transition-all cursor-pointer inline-flex items-center gap-2.5 ${
                             active
-                              ? 'bg-[#111111] text-white border-[#111111] shadow-sm'
-                              : 'bg-white text-[#111111] border-[#11111114] hover:bg-[#fafaf8]'
+                              ? 'bg-[#eff6ff]/80 text-[#000000] border-[#1082fe]'
+                              : 'bg-[#fcfcfb] text-[#4d5763] border-[#e8e6e1] hover:bg-white hover:text-[#000000] hover:border-[#d2cec5]'
                           }`}
                         >
-                          {active && <Check className="w-3.5 h-3.5 text-[#60a5fa] stroke-[2.8]" />}
+                          <PixlCheckbox checked={active} decorative size="sm" />
                           <span>{p.label}</span>
                         </button>
                       );
@@ -425,18 +428,22 @@ export default function OnboardingFlow() {
                     <button
                       type="button"
                       onClick={() => setStep(2)}
-                      className="pill-taffy px-5 py-3 text-[13.5px] font-medium text-[#111111] hover:bg-[#f7f7f7] cursor-pointer inline-flex items-center gap-1.5"
+                      className="pill-taffy px-5 py-3 text-[13.5px] font-medium text-[#000000] cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      <ArrowLeft className="w-4 h-4" /> Back
+                      <ArrowLeft className="w-4 h-4 text-[#4d5763]" /> Back
                     </button>
                     <button
                       type="button"
                       disabled={saving}
                       onClick={handleFinishOnboarding}
-                      className="btn-brilliant-primary !px-7 !py-3.5"
+                      className="btn-brilliant-primary !pl-6 !pr-3 !py-2.5 gap-2.5 disabled:opacity-55 disabled:cursor-not-allowed"
                     >
                       <span>{saving ? 'Calibrating...' : 'Personalize my coach'}</span>
-                      {!saving && <ArrowRight className="w-4 h-4" />}
+                      {!saving && (
+                        <span className="w-6 h-6 rounded-full bg-white text-[#1082fe] inline-flex items-center justify-center">
+                          <ArrowRight className="w-3.5 h-3.5 stroke-[2.25]" />
+                        </span>
+                      )}
                     </button>
                   </div>
                 </div>
@@ -444,57 +451,69 @@ export default function OnboardingFlow() {
             </div>
           ) : (
             /* Step 4: Calibrated Complete Card */
-            <div className="glass-card rounded-[32px] p-8 sm:p-11 text-center">
+            <div key="step-4" className="surface-dualite pixl-modal-enter p-8 sm:p-11 text-center">
               <div className="flex justify-center mb-4">
-                <SparkyyyMascot size={78} mood="wave" />
+                <SparkyyyMascot size={74} mood="celebrate" />
               </div>
 
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#eff6ff] text-[12px] font-semibold text-[#2563eb] mb-4">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[12px] font-medium text-[#1082fe] mb-4">
                 <Sparkles className="w-3.5 h-3.5" /> Coach calibrated for {userName}
               </span>
 
-              <h1 className="text-[30px] sm:text-[38px] font-medium tracking-[-0.035em] leading-[1.08] text-[#111111] mb-3">
+              <h1 className="font-serif-display text-[36px] sm:text-[42px] leading-[1.06] text-[#000000] mb-3">
                 You&apos;re all set to{' '}
-                <span className="font-serif-italic text-[#2563eb]">begin</span>
+                <span className="italic text-[#1082fe]">begin</span>
               </h1>
-              <p className="text-[15px] text-[#6f6f6f] max-w-[460px] mx-auto leading-[1.6] mb-8">
-                sparkyyy tuned your studio around <strong>{primaryGoalLabel}</strong> and flagged{' '}
-                <strong>{problems.length} target habits</strong> for live coaching.
+              <p className="text-[15px] text-[#4d5763] max-w-[460px] mx-auto leading-[1.6] mb-7">
+                sparkyyy tuned your studio around <strong className="text-[#000000]">{primaryGoalLabel}</strong> and flagged{' '}
+                <strong className="text-[#000000]">{problems.length} target habits</strong> for live coaching.
               </p>
 
+              {syncWarning && (
+                <div className="mb-5 rounded-[12px] bg-[#fffbeb] border border-[#fde68a] px-4 py-2.5 text-[12.5px] text-[#92400e]">
+                  Preferences saved in this browser. Sign in to sync calibration across devices.
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left mb-8">
-                <div className="rounded-2xl bg-[#e1f0e7]/80 p-4 border border-[#11111108]">
-                  <p className="text-[11px] font-semibold uppercase text-[#059669] mb-1">
+                <div className="rounded-[14px] bg-[#fcfcfb] p-4 border border-[#e8e6e1]">
+                  <p className="text-[11.5px] font-medium text-[#059669] mb-1">
                     Primary track
                   </p>
-                  <p className="text-[13.5px] font-semibold text-[#111111]">{primaryGoalLabel}</p>
+                  <p className="text-[13.5px] font-semibold text-[#000000]">{primaryGoalLabel}</p>
                 </div>
-                <div className="rounded-2xl bg-[#fce6d4]/80 p-4 border border-[#11111108]">
-                  <p className="text-[11px] font-semibold uppercase text-[#ea580c] mb-1">
+                <div className="rounded-[14px] bg-[#fcfcfb] p-4 border border-[#e8e6e1]">
+                  <p className="text-[11.5px] font-medium text-[#d97706] mb-1">
                     Live captions
                   </p>
-                  <p className="text-[13.5px] font-semibold text-[#111111]">
+                  <p className="text-[13.5px] font-semibold text-[#000000]">
                     {currentStage === 'polish' ? 'Minimal cues' : 'Guided auto-fade'}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#deecf5]/85 p-4 border border-[#11111108]">
-                  <p className="text-[11px] font-semibold uppercase text-[#2563eb] mb-1">
+                <div className="rounded-[14px] bg-[#fcfcfb] p-4 border border-[#e8e6e1]">
+                  <p className="text-[11.5px] font-medium text-[#1082fe] mb-1">
                     Focus radar
                   </p>
-                  <p className="text-[13.5px] font-semibold text-[#111111]">
+                  <p className="text-[13.5px] font-semibold text-[#000000] tabular-nums">
                     {problems.length} active alerts
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <Link href="/dashboard" className="btn-taffy-dark !px-8 !py-3.5 text-[15px]">
-                  Open my dashboard →
+                <Link
+                  href="/dashboard"
+                  className="btn-brilliant-primary !pl-6 !pr-3 !py-2.5 text-[14.5px] gap-2.5"
+                >
+                  <span>Open my dashboard</span>
+                  <span className="w-6 h-6 rounded-full bg-white text-[#1082fe] inline-flex items-center justify-center">
+                    <ArrowRight className="w-3.5 h-3.5 stroke-[2.25]" />
+                  </span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="pill-taffy px-5 py-3 text-[13.5px] font-medium text-[#111111] hover:bg-[#f7f7f7] cursor-pointer"
+                  className="pill-taffy px-5 py-3 text-[13.5px] font-medium text-[#000000] cursor-pointer"
                 >
                   Edit answers
                 </button>

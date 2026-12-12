@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import ResetPasswordForm from '@/components/ResetPasswordForm';
+import { PixlDotMatrixLoader } from '@/components/ui/PixlControls';
 
 export const metadata: Metadata = {
   title: 'Reset Password — sparkyyy',
@@ -30,8 +31,10 @@ export default function ResetPasswordPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#fafaf8] flex items-center justify-center text-[14px] text-[#6f6f6f]">
-          Loading recovery form...
+        <div className="min-h-screen haze-hero flex items-center justify-center px-5">
+          <div className="surface-dualite px-6 py-5 text-[#4d5763]">
+            <PixlDotMatrixLoader label="Loading recovery form..." />
+          </div>
         </div>
       }
     >

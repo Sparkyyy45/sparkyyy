@@ -15,8 +15,8 @@ export default function OpenGraphImage() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '64px 72px',
-          background: 'linear-gradient(135deg, #fafaf8 0%, #f5f4f2 55%, #deecf5 100%)',
-          color: '#111111',
+          background: 'linear-gradient(135deg, #fcfcfb 0%, #f5f4f0 55%, #eff6ff 100%)',
+          color: '#000000',
           fontFamily: 'system-ui, -apple-system, sans-serif',
         }}
       >
@@ -53,7 +53,7 @@ export default function OpenGraphImage() {
           >
             Stop blanking out when the mic turns on.
           </div>
-          <div style={{ fontSize: 28, color: '#4b5563', lineHeight: 1.35 }}>
+          <div style={{ fontSize: 28, color: '#4d5763', lineHeight: 1.35 }}>
             Calm live cues, 6-pillar confidence reports, vocabulary upgrades, and personalized
             speaking drills.
           </div>
@@ -65,7 +65,7 @@ export default function OpenGraphImage() {
             alignItems: 'center',
             gap: 16,
             fontSize: 22,
-            color: '#2563eb',
+            color: '#1082fe',
             fontWeight: 600,
           }}
         >

@@ -20,21 +20,22 @@ import {
 } from 'lucide-react';
 import type { ChallengeMode, LiveSessionOutput } from './LiveSessionCockpit';
 import type { PracticeAnalysisResult } from './PracticeReportView';
+import { PixlDotMatrixLoader, PixlRulerSlider } from '../ui/PixlControls';
 
 const SetupCalibrationModal = dynamic(() => import('./SetupCalibrationModal'), { ssr: false });
 const LiveSessionCockpit = dynamic(() => import('./LiveSessionCockpit'), {
   ssr: false,
   loading: () => (
-    <div className="max-w-[980px] mx-auto bg-white rounded-[28px] border border-[#1111110d] p-12 text-center text-[14px] text-[#6f6f6f]">
-      Preparing live coaching cockpit...
+    <div className="max-w-[980px] mx-auto surface-dualite p-12 flex justify-center text-[#4d5763]">
+      <PixlDotMatrixLoader label="Preparing live coaching cockpit..." />
     </div>
   ),
 });
 const PracticeReportView = dynamic(() => import('./PracticeReportView'), {
   ssr: false,
   loading: () => (
-    <div className="max-w-[960px] mx-auto bg-white rounded-[28px] border border-[#1111110d] p-12 text-center text-[14px] text-[#6f6f6f]">
-      Loading session report...
+    <div className="max-w-[960px] mx-auto surface-dualite p-12 flex justify-center text-[#4d5763]">
+      <PixlDotMatrixLoader label="Loading session report..." />
     </div>
   ),
 });
@@ -241,6 +242,15 @@ export default function PracticeStudio({
     setDurationSec(drill.durationSeconds);
     setPhase('calibrating');
   }
+
+  useEffect(() => {
+    if (!showBrowseModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [showBrowseModal]);
 
   async function handleLiveSessionFinish(output: LiveSessionOutput) {
     setLastSessionOutput(output);
@@ -488,14 +498,16 @@ export default function PracticeStudio({
 
   if (phase === 'processing') {
     return (
-      <div className="max-w-[560px] mx-auto bg-white rounded-[24px] border border-[#1111110f] shadow-[0_12px_36px_-18px_rgba(17,17,17,0.12)] p-12 text-center space-y-3 mt-6">
-        <div className="w-9 h-9 rounded-full border-2 border-[#2563eb] border-t-transparent animate-spin mx-auto" />
-        <p className="text-[16px] font-semibold text-[#111111]">
-          Transcribing &amp; scoring your session...
-        </p>
-        <p className="text-[13.5px] text-[#6f6f6f]">
-          Analyzing speech cadence, filler words, gaze alignment, and structure.
-        </p>
+      <div className="max-w-[560px] mx-auto surface-dualite pixl-modal-enter p-10 sm:p-12 text-center flex flex-col items-center space-y-4 mt-6">
+        <PixlDotMatrixLoader tone="cobalt" />
+        <div className="space-y-1.5">
+          <p className="text-[16px] font-semibold text-[#000000]">
+            Transcribing &amp; scoring your session...
+          </p>
+          <p className="text-[13.5px] text-[#4d5763]">
+            Analyzing speech cadence, filler words, gaze alignment, and structure.
+          </p>
+        </div>
       </div>
     );
   }
@@ -567,39 +579,45 @@ export default function PracticeStudio({
         </p>
       </div>
 
-      {/* Architectural Hairline Track Tabs */}
-      <div className="border-b border-[#eceae4] flex items-center md:justify-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {TRACK_OPTIONS.map((t) => {
-          const active = t.id === activeTrackId;
-          const calibrated = userTracks.includes(t.id);
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                onChangeTrack(t.id);
-                setPromptIndex(0);
-                setCustomPrompt('');
-                const nextFw = (t.frameworkName || 'STAR') as 'STAR' | 'PREP' | 'PPF';
-                setSelectedFramework(nextFw);
-              }}
-              className={`shrink-0 whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                active
-                  ? 'border-[#000000] text-[#000000]'
-                  : 'border-transparent text-[#4d5763] hover:text-[#000000]'
-              }`}
-            >
-              {calibrated && (
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    active ? 'bg-[#1082fe]' : 'bg-[#1082fe]/55'
-                  }`}
-                />
-              )}
-              <span>{t.shortLabel}</span>
-            </button>
-          );
-        })}
+      {/* Architectural Hairline Track Tabs (left-aligned when scrollable, centered only when fitting on lg+) */}
+      <div className="relative border-b border-[#eceae4]">
+        <div className="flex items-center lg:justify-center gap-1 overflow-x-auto pr-8 lg:pr-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {TRACK_OPTIONS.map((t) => {
+            const active = t.id === activeTrackId;
+            const calibrated = userTracks.includes(t.id);
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  onChangeTrack(t.id);
+                  setPromptIndex(0);
+                  setCustomPrompt('');
+                  const nextFw = (t.frameworkName || 'STAR') as 'STAR' | 'PREP' | 'PPF';
+                  setSelectedFramework(nextFw);
+                }}
+                className={`shrink-0 whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  active
+                    ? 'border-[#000000] text-[#000000]'
+                    : 'border-transparent text-[#4d5763] hover:text-[#000000]'
+                }`}
+              >
+                {calibrated && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      active ? 'bg-[#1082fe]' : 'bg-[#1082fe]/55'
+                    }`}
+                  />
+                )}
+                <span>{t.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          className="lg:hidden pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#fcfcfb] to-transparent"
+        />
       </div>
 
       {/* Architectural Studio Prompt Sheet */}
@@ -663,7 +681,7 @@ export default function PracticeStudio({
 
         {/* Collapsible Structure Guide */}
         {showFrameworkGuide && (
-          <div className="px-5 sm:px-7 py-4 border-b border-[#eceae4] bg-[#fafaf8] space-y-3">
+          <div className="pixl-fade-slide px-5 sm:px-7 py-4 border-b border-[#eceae4] bg-[#fcfcfb] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 {(['STAR', 'PREP', 'PPF'] as const).map((fw) => (
@@ -690,7 +708,7 @@ export default function PracticeStudio({
               {FRAMEWORK_DETAILS[selectedFramework].steps.map((s) => (
                 <div key={s.label} className="rounded-[12px] bg-white border border-[#e8e6e1] px-3 py-2.5">
                   <p className="text-[12px] font-semibold text-[#000000]">
-                    {s.label} <span className="text-[#1082fe] font-medium">({s.time})</span>
+                    {s.label} <span className="text-[#1082fe] font-medium tabular-nums">({s.time})</span>
                   </p>
                   <p className="text-[11.5px] text-[#4d5763] mt-0.5 leading-snug">{s.tip}</p>
                 </div>
@@ -701,13 +719,14 @@ export default function PracticeStudio({
 
         {/* Custom Topic Editor */}
         {isCustomEditorOpen && (
-          <div className="px-5 sm:px-7 py-3.5 border-b border-[#eceae4] bg-[#fafaf8] flex flex-col sm:flex-row gap-2">
+          <div className="pixl-fade-slide px-5 sm:px-7 py-3.5 border-b border-[#eceae4] bg-[#fcfcfb] flex flex-col sm:flex-row gap-2">
             <input
               type="text"
+              aria-label="Custom practice topic"
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
               placeholder="Type any movie, book, interview question, or free topic..."
-              className="flex-1 rounded-[12px] bg-white border border-[#e6e4df] px-4 py-2 text-[13.5px] text-[#000000] focus-visible:outline-none focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/15"
+              className="flex-1 rounded-[12px] bg-white border border-[#e6e4df] px-4 py-2 text-[13.5px] text-[#000000] placeholder:text-[#7c8490] focus-visible:outline-none focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/20 transition-all"
             />
             <div className="flex items-center gap-2">
               {customPrompt && (
@@ -722,7 +741,7 @@ export default function PracticeStudio({
               <button
                 type="button"
                 onClick={() => setIsCustomEditorOpen(false)}
-                className="px-4 py-2 rounded-[10px] bg-[#000000] text-white text-[12.5px] font-medium hover:bg-[#1d1d1d] cursor-pointer"
+                className="px-4 py-2 rounded-[10px] bg-[#0a0a0c] text-white text-[12.5px] font-medium hover:bg-[#1c1d22] cursor-pointer"
               >
                 Use topic
               </button>
@@ -752,7 +771,7 @@ export default function PracticeStudio({
             </h2>
 
             {showHint && (
-              <p className="text-[13px] text-[#03101f] bg-white/95 border border-[#e6e4df] rounded-[12px] px-4 py-2 max-w-[580px] mx-auto shadow-xs">
+              <p className="pixl-fade-slide text-[13px] text-[#03101f] bg-white/95 border border-[#e6e4df] rounded-[12px] px-4 py-2 max-w-[580px] mx-auto shadow-xs">
                 {effectiveHint}
               </p>
             )}
@@ -772,32 +791,28 @@ export default function PracticeStudio({
 
         {/* Studio Controls & Action Footer */}
         <div className="px-4 sm:px-7 py-4 border-t border-[#eceae4] bg-white space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 text-[12.5px]">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f6f5f2] border border-[#eceae4] p-0.5">
-                {[30, 60, 90, 120].map((sec) => (
-                  <button
-                    key={sec}
-                    type="button"
-                    onClick={() => setDurationSec(sec)}
-                    className={`px-2.5 py-1 rounded-full text-[12px] font-medium cursor-pointer transition-all ${
-                      durationSec === sec
-                        ? 'bg-white text-[#000000] shadow-xs'
-                        : 'text-[#4d5763] hover:text-[#000000]'
-                    }`}
-                  >
-                    {sec < 60 ? `${sec}s` : `${sec / 60}m`}
-                  </button>
-                ))}
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-3.5 text-[12.5px]">
+            <div className="flex flex-wrap items-center gap-3">
+              <PixlRulerSlider
+                value={durationSec}
+                presets={[
+                  { value: 30, label: '30s' },
+                  { value: 60, label: '1m' },
+                  { value: 90, label: '1.5m' },
+                  { value: 120, label: '2m' },
+                ]}
+                ariaLabel="Practice duration"
+                formatBadge={(sec) => (sec < 60 ? `${sec}s` : `${sec / 60}m`)}
+                onChange={setDurationSec}
+              />
 
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#f6f5f2] border border-[#eceae4] px-3 py-1.5">
+              <div className="relative inline-flex items-center gap-1.5 rounded-full bg-[#fcfcfb] border border-[#e6e4df] pl-3 pr-2.5 py-1.5 focus-within:border-[#1082fe] focus-within:ring-2 focus-within:ring-[#1082fe]/20 transition-all">
                 <Globe className="w-3.5 h-3.5 text-[#4d5763] shrink-0" />
                 <select
                   aria-label="Speaking language"
                   value={lang}
                   onChange={(e) => setLang(e.target.value)}
-                  className="bg-transparent text-[12px] font-medium text-[#000000] focus-visible:outline-none cursor-pointer"
+                  className="appearance-none bg-transparent pr-5 text-[12px] font-medium text-[#000000] focus:outline-none cursor-pointer"
                 >
                   {SUPPORTED_LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -805,10 +820,11 @@ export default function PracticeStudio({
                     </option>
                   ))}
                 </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#4d5763] absolute right-2.5 pointer-events-none" />
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f6f5f2] border border-[#eceae4] p-0.5">
+            <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f5f4f0] border border-[#e6e4df] p-0.5">
               {(
                 [
                   { id: 'solo', label: 'Solo Flow' },
@@ -844,7 +860,7 @@ export default function PracticeStudio({
               Audio-only (no camera) →
             </button>
 
-            <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
               <button
                 type="button"
                 onClick={handleShufflePrompt}
@@ -860,8 +876,8 @@ export default function PracticeStudio({
                 className="group btn-brilliant-primary !pl-5 !pr-2.5 !py-2 !text-[13.5px] justify-center whitespace-nowrap"
               >
                 <span>Start Practice</span>
-                <span className="w-6 h-6 rounded-full bg-white/18 flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5">
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <span className="w-6 h-6 rounded-full bg-white text-[#1082fe] flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5 shrink-0">
+                  <ArrowRight className="w-3.5 h-3.5 stroke-[2.25]" />
                 </span>
               </button>
             </div>
@@ -872,7 +888,7 @@ export default function PracticeStudio({
       {/* Quiet Quick Warm-Up Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <span className="text-[12px] font-medium text-[#4d5763] inline-flex items-center gap-1.5">
-          <Zap className="w-3.5 h-3.5 text-[#ff7d56]" /> Quick 30–45s drills:
+          <Zap className="w-3.5 h-3.5 text-[#f59e0b]" /> Quick 30–45s drills:
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           {MICRO_DRILLS.map((drill) => (
@@ -881,7 +897,7 @@ export default function PracticeStudio({
               type="button"
               title={drill.hint}
               onClick={() => handleLaunchMicroDrill(drill)}
-              className="pill-taffy px-3 py-1.5 text-[12px] font-medium text-[#000000] hover:text-[#1082fe] cursor-pointer"
+              className="pill-taffy px-3 py-1.5 text-[12px] font-medium text-[#000000] hover:text-[#1082fe] hover:border-[#1082fe]/40 cursor-pointer"
             >
               {drill.title}
             </button>
@@ -901,18 +917,18 @@ export default function PracticeStudio({
           onKeyDown={(e) => {
             if (e.key === 'Escape') setShowBrowseModal(false);
           }}
-          className="fixed inset-0 z-50 bg-[#111111]/55 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0a0a0c]/55 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-white rounded-[28px] max-w-[640px] w-full max-h-[80vh] flex flex-col p-5 sm:p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 id="browse-prompts-title" className="text-[18px] font-semibold text-[#111111]">
-                {trackObj.label} Prompts
+          <div className="surface-dualite pixl-modal-enter max-w-[640px] w-full max-h-[80vh] flex flex-col p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#eceae4]">
+              <h3 id="browse-prompts-title" className="font-serif-display text-[24px] leading-tight text-[#000000]">
+                {trackObj.label} <span className="italic text-[#1082fe]">prompts</span>
               </h3>
               <button
                 type="button"
                 aria-label="Close prompts modal"
                 onClick={() => setShowBrowseModal(false)}
-                className="w-8 h-8 rounded-full bg-[#f5f5f3] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[#4d5763] hover:text-[#000000] transition-colors flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -927,13 +943,13 @@ export default function PracticeStudio({
                     setPromptIndex(idx);
                     setShowBrowseModal(false);
                   }}
-                  className="w-full text-left rounded-2xl bg-[#fafaf8] hover:bg-[#eff6ff] border border-[#1111110d] p-4 cursor-pointer space-y-1"
+                  className="w-full text-left rounded-[14px] bg-[#fcfcfb] hover:bg-[#eff6ff]/70 border border-[#e8e6e1] hover:border-[#1082fe]/40 p-4 cursor-pointer space-y-1 transition-all"
                 >
-                  <span className="text-[11px] font-semibold uppercase text-[#2563eb]">
+                  <span className="text-[11px] font-semibold text-[#1082fe]">
                     {item.category} {item.framework ? `· ${item.framework}` : ''}
                   </span>
-                  <p className="text-[14px] font-medium text-[#111111]">{item.topic}</p>
-                  <p className="text-[12px] text-[#6f6f6f]">{item.hint}</p>
+                  <p className="text-[14px] font-medium text-[#000000]">{item.topic}</p>
+                  <p className="text-[12px] text-[#4d5763]">{item.hint}</p>
                 </button>
               ))}
             </div>

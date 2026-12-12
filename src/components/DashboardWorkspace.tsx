@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -25,6 +25,11 @@ import {
 import SparkyyyMascot from './SparkyyyMascot';
 import PracticeStudio from './practice/PracticeStudio';
 import ProgressOverview from './dashboard/ProgressOverview';
+import {
+  PixlCheckbox,
+  PixlDotMatrixLoader,
+  PixlRadioDot,
+} from './ui/PixlControls';
 import { csrfHeaders } from '@/lib/csrf-client';
 import {
   clearBrowserGroqKey,
@@ -35,16 +40,16 @@ import {
 
 const VocabBankSection = dynamic(() => import('./dashboard/VocabBankSection'), {
   loading: () => (
-    <div className="max-w-[960px] mx-auto bg-white rounded-[28px] border border-[#1111110d] p-10 text-center text-[14px] text-[#6f6f6f]">
-      Loading daily vocabulary studio...
+    <div className="max-w-[960px] mx-auto surface-dualite p-10 flex justify-center text-[#4d5763]">
+      <PixlDotMatrixLoader label="Loading daily vocabulary studio..." />
     </div>
   ),
 });
 
 const RecommendationsSection = dynamic(() => import('./dashboard/RecommendationsSection'), {
   loading: () => (
-    <div className="max-w-[1040px] mx-auto bg-white rounded-[28px] border border-[#1111110d] p-10 text-center text-[14px] text-[#6f6f6f]">
-      Loading curated movies, books, and drills...
+    <div className="max-w-[1040px] mx-auto surface-dualite p-10 flex justify-center text-[#4d5763]">
+      <PixlDotMatrixLoader label="Loading curated movies, books, and drills..." />
     </div>
   ),
 });
@@ -99,26 +104,49 @@ export default function DashboardWorkspace() {
   const [hasUserGroqKey, setHasUserGroqKey] = useState(false);
   const [hasServerGroqKey, setHasServerGroqKey] = useState(false);
   const [groqStatus, setGroqStatus] = useState('');
+  const [groqIsError, setGroqIsError] = useState(false);
+  const [groqBusy, setGroqBusy] = useState(false);
   const [showGroqModal, setShowGroqModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [bellOpen, setBellOpen] = useState(false);
+  const bellRef = useRef<HTMLDivElement>(null);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState('');
   const [isStudioSessionActive, setIsStudioSessionActive] = useState(false);
 
   useEffect(() => {
-    if (!showGroqModal && !mobileMenuOpen) return;
+    if (!showGroqModal && !mobileMenuOpen && !bellOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowGroqModal(false);
         setMobileMenuOpen(false);
+        setBellOpen(false);
         setGroqStatus('');
+        setGroqIsError(false);
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (bellOpen && bellRef.current && !bellRef.current.contains(e.target as Node)) {
+        setBellOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [showGroqModal, mobileMenuOpen, bellOpen]);
+
+  useEffect(() => {
+    if (!showGroqModal && !mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
   }, [showGroqModal, mobileMenuOpen]);
 
   useEffect(() => {
@@ -363,6 +391,8 @@ export default function DashboardWorkspace() {
       return;
     }
 
+    setGroqBusy(true);
+    setGroqIsError(false);
     setGroqStatus('Validating key...');
     try {
       const res = await fetch('/api/groq/validate', {
@@ -376,12 +406,17 @@ export default function DashboardWorkspace() {
         setBrowserGroqKey(trimmed);
         setHasUserGroqKey(true);
         setGroqKeyInput('');
+        setGroqIsError(false);
         setGroqStatus('Verified & saved in your browser — Whisper transcription & AI scoring are active.');
       } else {
+        setGroqIsError(true);
         setGroqStatus(data?.error || 'Could not verify Groq key.');
       }
     } catch {
+      setGroqIsError(true);
       setGroqStatus('Unable to reach Groq API.');
+    } finally {
+      setGroqBusy(false);
     }
   }
 
@@ -398,6 +433,7 @@ export default function DashboardWorkspace() {
     }
     setGroqKeyInput('');
     setHasUserGroqKey(false);
+    setGroqIsError(false);
     setGroqStatus('Personal Groq key cleared from this browser.');
   }
 
@@ -481,9 +517,9 @@ export default function DashboardWorkspace() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fafaf8] flex flex-col items-center justify-center gap-3">
-        <SparkyyyMascot size={56} mood="wave" />
-        <p className="text-[14px] font-medium text-[#6f6f6f]">Opening your sparkyyy studio...</p>
+      <div className="min-h-screen bg-[#fcfcfb] flex flex-col items-center justify-center gap-4 text-[#4d5763]">
+        <SparkyyyMascot size={54} mood="wave" />
+        <PixlDotMatrixLoader label="Opening your sparkyyy studio..." />
       </div>
     );
   }
@@ -492,11 +528,11 @@ export default function DashboardWorkspace() {
 
   return (
     <div className="min-h-screen bg-[#fcfcfb] text-[#000000] flex">
-      {/* ── Desktop Light Collapsible Sidebar ── */}
+      {/* ── Desktop Collapsible Architectural Sidebar ── */}
       {!hideChromeForLiveFocus && (
       <aside
         aria-label="Dashboard sidebar"
-        className={`hidden lg:flex flex-col justify-between sticky top-0 h-screen shrink-0 bg-white border-r border-[#eceae4] transition-all duration-200 z-30 ${
+        className={`hidden lg:flex flex-col justify-between sticky top-0 h-screen shrink-0 bg-white border-r border-[#eceae4] transition-[width] duration-200 z-30 ${
           sidebarCollapsed ? 'w-[78px]' : 'w-[244px]'
         }`}
       >
@@ -506,7 +542,7 @@ export default function DashboardWorkspace() {
             <Link href="/" className="flex items-center gap-2.5 min-w-0">
               <SparkyyyMascot size={28} animate={false} />
               {!sidebarCollapsed && (
-                <span className="font-brand text-[20px] font-extrabold tracking-[-0.04em] text-[#111111] truncate">
+                <span className="font-brand text-[20px] font-extrabold tracking-[-0.04em] text-[#000000] truncate">
                   sparkyyy
                 </span>
               )}
@@ -515,7 +551,7 @@ export default function DashboardWorkspace() {
               type="button"
               onClick={() => setSidebarCollapsed((c) => !c)}
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="w-7 h-7 rounded-full border border-[#11111112] bg-[#fafaf8] text-[#6f6f6f] hover:text-[#111111] flex items-center justify-center cursor-pointer shrink-0"
+              className="w-7 h-7 rounded-full border border-[#e6e4df] bg-[#fcfcfb] text-[#4d5763] hover:text-[#000000] hover:border-[#d2cec5] flex items-center justify-center cursor-pointer shrink-0 transition-colors"
             >
               {sidebarCollapsed ? (
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -536,20 +572,20 @@ export default function DashboardWorkspace() {
                   type="button"
                   onClick={() => setTab(item.key)}
                   title={sidebarCollapsed ? item.label : undefined}
-                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-medium transition-all cursor-pointer ${
+                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[12px] text-[13.5px] font-medium transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#111111] text-white shadow-sm'
-                      : 'text-[#6f6f6f] hover:text-[#111111] hover:bg-[#f5f4f2]'
+                      ? 'bg-[#0a0a0c] text-white shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                      : 'text-[#4d5763] hover:text-[#000000] hover:bg-[#f5f4f0]'
                   }`}
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#93c5fd]' : ''}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#60a5fa]' : ''}`} />
                     {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                   </span>
                   {!sidebarCollapsed && item.badge && (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                        active ? 'bg-white/15 text-white' : 'bg-[#f4f4f5] text-[#4b5563]'
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
+                        active ? 'bg-white/15 text-white' : 'bg-[#f5f4f0] text-[#4d5763]'
                       }`}
                     >
                       {item.badge}
@@ -562,20 +598,20 @@ export default function DashboardWorkspace() {
         </div>
 
         {/* Bottom Sidebar AI Engine Card */}
-        <div className="p-3 space-y-2.5 border-t border-[#11111108]">
+        <div className="p-3 space-y-2.5 border-t border-[#eceae4]">
           {!sidebarCollapsed ? (
-            <div className="rounded-2xl bg-[#fafaf8] border border-[#11111110] p-3.5 space-y-2.5">
+            <div className="rounded-[16px] bg-[#fcfcfb] border border-[#e8e6e1] p-3.5 space-y-2.5">
               <div className="flex items-center gap-2">
                 <SparkyyyMascot size={28} mood="breathe" animate={false} />
                 <div className="min-w-0">
-                  <p className="text-[12px] font-semibold text-[#111111] truncate">
+                  <p className="text-[12px] font-semibold text-[#000000] truncate">
                     {userByokActive
                       ? 'Groq BYOK Active'
                       : hasServerGroqKey
                       ? 'Hosted AI Active'
                       : 'Connect Groq Key'}
                   </p>
-                  <p className="text-[11px] text-[#6f6f6f] truncate">
+                  <p className="text-[11px] text-[#4d5763] truncate">
                     {userByokActive || hasServerGroqKey
                       ? 'Whisper + 6-pillar scoring'
                       : 'Free with your own key'}
@@ -585,7 +621,7 @@ export default function DashboardWorkspace() {
               <button
                 type="button"
                 onClick={() => setShowGroqModal(true)}
-                className="w-full py-1.5 px-3 rounded-xl bg-white border border-[#11111114] text-[12px] font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+                className="pill-taffy w-full py-1.5 px-3 justify-center text-[12px] font-semibold text-[#000000] hover:border-[#1082fe] cursor-pointer"
               >
                 {userByokActive ? 'Manage Groq Key' : 'Configure AI Key'}
               </button>
@@ -595,7 +631,7 @@ export default function DashboardWorkspace() {
               type="button"
               onClick={() => setShowGroqModal(true)}
               aria-label="Configure Groq API key"
-              className="w-full py-2.5 rounded-xl bg-[#fafaf8] border border-[#11111110] flex items-center justify-center text-[#111111] hover:bg-[#f4f4f5] cursor-pointer"
+              className="w-full py-2.5 rounded-[12px] bg-[#fcfcfb] border border-[#e8e6e1] flex items-center justify-center text-[#000000] hover:border-[#1082fe] transition-colors cursor-pointer"
             >
               <KeyRound className="w-4 h-4" />
             </button>
@@ -605,7 +641,7 @@ export default function DashboardWorkspace() {
             type="button"
             onClick={handleLogout}
             title={sidebarCollapsed ? 'Sign out' : undefined}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium text-[#6f6f6f] hover:text-[#111111] hover:bg-[#f5f4f2] transition-colors cursor-pointer ${
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-[12px] text-[13px] font-medium text-[#4d5763] hover:text-[#000000] hover:bg-[#f5f4f0] transition-colors cursor-pointer ${
               sidebarCollapsed ? 'justify-center' : ''
             }`}
           >
@@ -620,8 +656,8 @@ export default function DashboardWorkspace() {
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Command Header */}
         {!hideChromeForLiveFocus && (
-        <header className="sticky top-0 z-40 bg-white/92 backdrop-blur-xl border-b border-[#eceae4]">
-          <div className="max-w-[1240px] mx-auto h-[64px] sm:h-[68px] px-3.5 sm:px-6 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-40 bg-white/94 backdrop-blur-xl border-b border-[#eceae4]">
+          <div className="max-w-[1240px] mx-auto h-[64px] sm:h-[68px] px-3.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
             {/* Left: Mobile Brand + Current Tab Title */}
             <div className="flex items-center gap-2.5 min-w-0">
               <Link href="/" className="lg:hidden flex items-center gap-2 shrink-0">
@@ -629,10 +665,10 @@ export default function DashboardWorkspace() {
               </Link>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[#111111] truncate">
+                  <span className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[#000000] truncate">
                     {activeNavLabel}
                   </span>
-                  <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#2563eb] text-[11px] font-semibold">
+                  <span className="hidden lg:inline-flex px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1082fe] text-[11px] font-medium">
                     {activeTrack.shortLabel} · {stageObj.captionMode}
                   </span>
                 </div>
@@ -640,10 +676,10 @@ export default function DashboardWorkspace() {
             </div>
 
             {/* Right: Search + Streak Bell + Groq Key + User Pill + Mobile Menu */}
-            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
               {/* Global Search */}
-              <div className="hidden md:flex items-center relative w-[220px] xl:w-[270px]">
-                <Search className="w-3.5 h-3.5 text-[#9a9a9a] absolute left-3 pointer-events-none" />
+              <div className="hidden md:flex items-center relative w-[180px] lg:w-[230px] xl:w-[270px]">
+                <Search className="w-3.5 h-3.5 text-[#7c8490] absolute left-3 pointer-events-none" />
                 <input
                   type="search"
                   value={searchQuery}
@@ -655,27 +691,28 @@ export default function DashboardWorkspace() {
                   }}
                   placeholder="Search prompts or drills..."
                   aria-label="Search prompts or drills"
-                  className="w-full rounded-full bg-[#fafaf8] border border-[#11111112] pl-8 pr-3 py-1.5 text-[12.5px] text-[#111111] placeholder:text-[#9a9a9a] focus-visible:outline-none focus-visible:border-[#2563eb]"
+                  className="w-full rounded-full bg-[#fcfcfb] border border-[#e6e4df] pl-8 pr-3 py-1.5 text-[12.5px] text-[#000000] placeholder:text-[#7c8490] focus-visible:outline-none focus-visible:bg-white focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/20 transition-all"
                 />
               </div>
 
               {/* Streak / Notifications Bell */}
-              <div className="relative">
+              <div ref={bellRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setBellOpen((o) => !o)}
                   aria-label="Speaking activity notifications"
-                  className="relative w-9 h-9 rounded-full bg-[#fafaf8] border border-[#11111110] flex items-center justify-center text-[#4b5563] hover:text-[#111111] cursor-pointer"
+                  aria-expanded={bellOpen}
+                  className="relative w-9 h-9 rounded-full bg-[#fcfcfb] border border-[#e6e4df] flex items-center justify-center text-[#4d5763] hover:text-[#000000] hover:border-[#d2cec5] transition-colors cursor-pointer"
                 >
                   <Bell className="w-4 h-4" />
                   {(dayStreak > 0 || user.recentDrills.length === 0) && (
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#2563eb]" />
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#1082fe]" />
                   )}
                 </button>
                 {bellOpen && (
-                  <div className="absolute right-0 mt-2 w-[260px] rounded-2xl bg-white border border-[#11111114] shadow-lg p-4 space-y-2 z-50">
-                    <p className="text-[12px] font-semibold text-[#111111]">Today&apos;s Coaching</p>
-                    <p className="text-[12.5px] text-[#6f6f6f] leading-relaxed">
+                  <div className="pixl-modal-enter surface-dualite !rounded-[16px] absolute right-0 mt-2 w-[264px] p-4 space-y-2 z-50">
+                    <p className="text-[12px] font-semibold text-[#000000]">Today&apos;s Coaching</p>
+                    <p className="text-[12.5px] text-[#4d5763] leading-relaxed">
                       {dayStreak > 0
                         ? `You're on a ${dayStreak}-day speaking streak. Keep it alive with one 60s rep.`
                         : 'Run one 60-second drill today to start your speaking streak.'}
@@ -686,7 +723,7 @@ export default function DashboardWorkspace() {
                         setBellOpen(false);
                         setTab('practice');
                       }}
-                      className="text-[12px] font-semibold text-[#2563eb] hover:underline cursor-pointer"
+                      className="text-[12px] font-semibold text-[#1082fe] hover:underline cursor-pointer"
                     >
                       Go to Practice Studio →
                     </button>
@@ -699,10 +736,10 @@ export default function DashboardWorkspace() {
                 onClick={() => setShowGroqModal(true)}
                 className={`pill-taffy px-2.5 sm:px-3 py-1.5 text-[12px] font-medium cursor-pointer gap-1.5 ${
                   userByokActive
-                    ? 'border-[#10b981]/50 text-[#047857]'
+                    ? '!border-[#10b981]/55 text-[#047857]'
                     : hasServerGroqKey
-                    ? 'border-[#2563eb]/35 text-[#2563eb]'
-                    : 'border-[#f59e0b]/50 text-[#b45309]'
+                    ? '!border-[#1082fe]/40 text-[#1082fe]'
+                    : '!border-[#f59e0b]/55 text-[#b45309]'
                 }`}
                 title="Configure your personal Groq API key"
               >
@@ -718,9 +755,9 @@ export default function DashboardWorkspace() {
               <button
                 type="button"
                 onClick={() => setTab('profile')}
-                className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#fafaf8] border border-[#11111110] text-[12.5px] font-medium text-[#111111] hover:bg-[#f4f4f5] cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[12.5px] font-medium text-[#000000] hover:border-[#d2cec5] transition-colors cursor-pointer"
               >
-                <span className="w-5 h-5 rounded-full bg-[#111111] text-white text-[11px] font-semibold flex items-center justify-center">
+                <span className="w-5 h-5 rounded-full bg-[#0a0a0c] text-white text-[11px] font-semibold flex items-center justify-center">
                   {firstName.slice(0, 1).toUpperCase()}
                 </span>
                 <span>{firstName}</span>
@@ -731,7 +768,7 @@ export default function DashboardWorkspace() {
                 onClick={() => setMobileMenuOpen((o) => !o)}
                 aria-label={mobileMenuOpen ? 'Close dashboard menu' : 'Open dashboard menu'}
                 aria-expanded={mobileMenuOpen}
-                className="lg:hidden w-9 h-9 rounded-full bg-[#111111] text-white flex items-center justify-center cursor-pointer shrink-0"
+                className="lg:hidden w-9 h-9 rounded-full bg-[#0a0a0c] text-white flex items-center justify-center cursor-pointer shrink-0"
               >
                 {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               </button>
@@ -740,7 +777,25 @@ export default function DashboardWorkspace() {
 
           {/* Mobile & Tablet Slide-Down Menu Drawer */}
           {mobileMenuOpen && (
-            <div className="lg:hidden px-4 pb-4 pt-2 border-t border-[#11111108] bg-white space-y-3">
+            <div className="lg:hidden pixl-fade-slide px-4 pb-4 pt-3 border-t border-[#eceae4] bg-white space-y-3">
+              {/* Mobile Quick Search */}
+              <div className="relative md:hidden">
+                <Search className="w-3.5 h-3.5 text-[#7c8490] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (tab !== 'progress' && e.target.value.trim()) {
+                      setTab('progress');
+                    }
+                  }}
+                  placeholder="Search prompts or drills..."
+                  aria-label="Search prompts or drills"
+                  className="w-full rounded-full bg-[#fcfcfb] border border-[#e6e4df] pl-8 pr-3 py-2 text-[13px] text-[#000000] placeholder:text-[#7c8490] focus-visible:outline-none focus-visible:border-[#1082fe]"
+                />
+              </div>
+
               <div className="grid grid-cols-1 gap-1.5">
                 {navTabs.map((item) => {
                   const Icon = item.icon;
@@ -753,14 +808,14 @@ export default function DashboardWorkspace() {
                         setTab(item.key);
                         setMobileMenuOpen(false);
                       }}
-                      className={`w-full px-4 py-2.5 rounded-2xl text-[14px] font-semibold text-left flex items-center justify-between transition-colors cursor-pointer ${
+                      className={`w-full px-4 py-2.5 rounded-[12px] text-[14px] font-medium text-left flex items-center justify-between transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#111111] text-white'
-                          : 'bg-[#fafaf8] border border-[#1111110a] text-[#4b5563] hover:text-[#111111]'
+                          ? 'bg-[#0a0a0c] text-white'
+                          : 'bg-[#fcfcfb] border border-[#e8e6e1] text-[#4d5763] hover:text-[#000000]'
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
-                        <Icon className={`w-4 h-4 ${active ? 'text-[#93c5fd]' : ''}`} />
+                        <Icon className={`w-4 h-4 ${active ? 'text-[#60a5fa]' : ''}`} />
                         <span>{item.label}</span>
                       </span>
                       {active && <Check className="w-4 h-4 text-[#60a5fa]" />}
@@ -769,8 +824,8 @@ export default function DashboardWorkspace() {
                 })}
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#11111108]">
-                <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#4b5563]">
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#eceae4]">
+                <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#4d5763]">
                   <span
                     className={`w-2 h-2 rounded-full ${
                       user.authenticated ? 'bg-[#10b981]' : 'bg-[#f59e0b]'
@@ -784,7 +839,7 @@ export default function DashboardWorkspace() {
                     setMobileMenuOpen(false);
                     void handleLogout();
                   }}
-                  className="pill-taffy px-3.5 py-1.5 text-[12.5px] font-medium text-[#111111] gap-1.5 cursor-pointer"
+                  className="pill-taffy px-3.5 py-1.5 text-[12.5px] font-medium text-[#000000] gap-1.5 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" /> Sign out
                 </button>
@@ -842,26 +897,26 @@ export default function DashboardWorkspace() {
 
             {!hideChromeForLiveFocus && user.recentDrills.length > 0 && (
               <section className="max-w-[880px] mx-auto space-y-3 pt-2">
-                <h3 className="text-[13.5px] font-semibold text-[#4b5563] flex items-center gap-1.5 px-1">
-                  <Clock className="w-3.5 h-3.5 text-[#2563eb]" /> Recent sessions
+                <h3 className="text-[13.5px] font-semibold text-[#4d5763] flex items-center gap-1.5 px-1">
+                  <Clock className="w-3.5 h-3.5 text-[#1082fe]" /> Recent sessions
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {user.recentDrills.slice(0, 6).map((d) => (
                     <div
                       key={d.id}
-                      className="rounded-2xl bg-white border border-[#1111110c] px-4 py-3.5 flex items-center justify-between gap-3"
+                      className="surface-dualite !rounded-[16px] px-4 py-3.5 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-[13.5px] font-semibold text-[#111111] truncate">{d.track}</p>
-                        <p className="text-[12px] text-[#6f6f6f] mt-0.5">
+                        <p className="text-[13.5px] font-semibold text-[#000000] truncate">{d.track}</p>
+                        <p className="text-[12px] text-[#4d5763] mt-0.5 tabular-nums">
                           {d.durationSec}s{d.wpm > 0 ? ` · ${d.wpm} WPM` : ''}
                         </p>
                       </div>
                       <span
-                        className={`px-2.5 py-1 rounded-full text-[12px] font-semibold shrink-0 ${
+                        className={`px-2.5 py-1 rounded-full text-[12px] font-semibold tabular-nums shrink-0 ${
                           d.confidenceScore !== null
-                            ? 'bg-[#eff6ff] text-[#2563eb]'
-                            : 'bg-[#f5f5f3] text-[#6f6f6f]'
+                            ? 'bg-[#eff6ff] text-[#1082fe]'
+                            : 'bg-[#f5f4f0] text-[#4d5763]'
                         }`}
                       >
                         {d.confidenceScore !== null ? d.confidenceScore : 'Local'}
@@ -905,27 +960,27 @@ export default function DashboardWorkspace() {
 
         {/* ───────── SECTION 4: PROFILE & BYOK GROQ SETTINGS ───────── */}
         {tab === 'profile' && (
-          <div className="max-w-[960px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-            <div className="lg:col-span-7 bg-white rounded-[24px] sm:rounded-[28px] border border-[#1111110d] p-5 sm:p-7 md:p-8 space-y-6">
+          <div className="pixl-fade-slide max-w-[960px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+            <div className="lg:col-span-7 surface-dualite p-5 sm:p-7 md:p-8 space-y-6">
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-full bg-[#eff6ff] text-[#2563eb] flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1082fe] flex items-center justify-center shrink-0">
                   <User className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-[19px] sm:text-[20px] font-semibold tracking-[-0.02em] text-[#111111] truncate">
+                  <h2 className="font-serif-display text-[26px] leading-tight text-[#000000] truncate">
                     {user.name}
                   </h2>
-                  <p className="text-[12.5px] sm:text-[13px] text-[#6f6f6f] break-all">
+                  <p className="text-[12.5px] sm:text-[13px] text-[#4d5763] break-all">
                     {user.email || 'Local profile'}
                   </p>
-                  <p className="text-[11.5px] font-medium text-[#2563eb] mt-0.5">
+                  <p className="text-[11.5px] font-medium text-[#1082fe] mt-0.5">
                     {user.authenticated ? 'Synced with Appwrite' : 'Local browser profile'}
                   </p>
                 </div>
               </div>
 
               <div>
-                <p className="text-[12px] font-semibold uppercase tracking-wider text-[#6f6f6f] mb-2.5">
+                <p className="text-[12px] font-semibold text-[#4d5763] mb-2.5">
                   Active speaking tracks
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -935,15 +990,16 @@ export default function DashboardWorkspace() {
                       <button
                         key={t.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => handleToggleProfileTrack(t.id)}
-                        className={`px-3.5 py-2 rounded-full text-[13px] font-medium cursor-pointer inline-flex items-center gap-1.5 border ${
+                        className={`group px-3.5 py-2 rounded-full text-[13px] font-medium cursor-pointer inline-flex items-center gap-2 border transition-all ${
                           active
-                            ? 'bg-[#111111] text-white border-[#111111]'
-                            : 'bg-[#fafaf8] text-[#4b5563] border-[#11111114]'
+                            ? 'bg-[#eff6ff]/80 text-[#000000] border-[#1082fe]'
+                            : 'bg-[#fcfcfb] text-[#4d5763] border-[#e8e6e1] hover:border-[#d2cec5] hover:text-[#000000]'
                         }`}
                       >
-                        {active && <Check className="w-3.5 h-3.5 text-[#60a5fa]" />}
-                        {t.shortLabel}
+                        <PixlCheckbox checked={active} decorative size="sm" />
+                        <span>{t.shortLabel}</span>
                       </button>
                     );
                   })}
@@ -951,7 +1007,7 @@ export default function DashboardWorkspace() {
               </div>
 
               <div>
-                <p className="text-[12px] font-semibold uppercase tracking-wider text-[#6f6f6f] mb-2.5">
+                <p className="text-[12px] font-semibold text-[#4d5763] mb-2.5">
                   Guided captions mode
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -961,18 +1017,24 @@ export default function DashboardWorkspace() {
                       <button
                         key={s.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => {
                           setUser((prev) => ({ ...prev, stage: s.id }));
                           setProfileFeedback('');
                         }}
-                        className={`p-3.5 rounded-2xl border text-left cursor-pointer ${
+                        className={`group p-3.5 rounded-[14px] border text-left cursor-pointer transition-all flex items-start justify-between gap-2 ${
                           active
-                            ? 'bg-[#eff6ff] border-[#2563eb]'
-                            : 'bg-[#fafaf8] border-[#11111114]'
+                            ? 'bg-[#eff6ff]/80 border-[#1082fe]'
+                            : 'bg-[#fcfcfb] border-[#e8e6e1] hover:border-[#d2cec5]'
                         }`}
                       >
-                        <p className="text-[13.5px] font-semibold text-[#111111]">{s.shortLabel}</p>
-                        <p className="text-[12px] text-[#6f6f6f] mt-0.5">{s.captionMode}</p>
+                        <div>
+                          <p className="text-[13.5px] font-semibold text-[#000000]">{s.shortLabel}</p>
+                          <p className="text-[12px] text-[#4d5763] mt-0.5">{s.captionMode}</p>
+                        </div>
+                        <span className="mt-0.5">
+                          <PixlRadioDot selected={active} />
+                        </span>
                       </button>
                     );
                   })}
@@ -980,7 +1042,7 @@ export default function DashboardWorkspace() {
               </div>
 
               <div>
-                <p className="text-[12px] font-semibold uppercase tracking-wider text-[#6f6f6f] mb-2.5">
+                <p className="text-[12px] font-semibold text-[#4d5763] mb-2.5">
                   Focus alerts
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -990,14 +1052,16 @@ export default function DashboardWorkspace() {
                       <button
                         key={p.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => handleToggleProfileProblem(p.id)}
-                        className={`px-3.5 py-2 rounded-2xl text-[12.5px] font-medium cursor-pointer border text-left ${
+                        className={`group px-3.5 py-2 rounded-[12px] text-[12.5px] font-medium cursor-pointer border text-left inline-flex items-center gap-2 transition-all ${
                           active
-                            ? 'bg-[#111111] text-white border-[#111111]'
-                            : 'bg-[#fafaf8] text-[#4b5563] border-[#11111114]'
+                            ? 'bg-[#eff6ff]/80 text-[#000000] border-[#1082fe]'
+                            : 'bg-[#fcfcfb] text-[#4d5763] border-[#e8e6e1] hover:border-[#d2cec5] hover:text-[#000000]'
                         }`}
                       >
-                        {p.label}
+                        <PixlCheckbox checked={active} decorative size="sm" />
+                        <span>{p.label}</span>
                       </button>
                     );
                   })}
@@ -1005,7 +1069,7 @@ export default function DashboardWorkspace() {
               </div>
 
               {profileFeedback && (
-                <div className="rounded-xl bg-[#eff6ff] border border-[#bfdbfe] px-4 py-2.5 text-[13px] font-medium text-[#1d4ed8]">
+                <div className="pixl-fade-slide rounded-[12px] bg-[#eff6ff] border border-[#bfdbfe] px-4 py-2.5 text-[13px] font-medium text-[#1082fe]">
                   {profileFeedback}
                 </div>
               )}
@@ -1015,13 +1079,13 @@ export default function DashboardWorkspace() {
                   type="button"
                   disabled={profileSaving}
                   onClick={handleSaveCalibration}
-                  className="btn-taffy-dark !px-6 !py-3 !text-[14px]"
+                  className="btn-taffy-dark !px-6 !py-2.5 !text-[13.5px] disabled:opacity-55 disabled:cursor-not-allowed"
                 >
                   {profileSaving ? 'Saving...' : 'Save calibration'}
                 </button>
                 <Link
                   href="/onboarding"
-                  className="pill-taffy px-5 py-2.5 text-[13.5px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
+                  className="pill-taffy px-5 py-2.5 text-[13.5px] font-medium text-[#000000]"
                 >
                   Re-run full onboarding
                 </Link>
@@ -1030,17 +1094,17 @@ export default function DashboardWorkspace() {
 
             <form
               onSubmit={handleValidateGroqKey}
-              className="lg:col-span-5 bg-white rounded-[28px] border border-[#1111110d] p-7 space-y-4"
+              className="lg:col-span-5 surface-dualite p-6 sm:p-7 space-y-4"
             >
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-full bg-[#fce6d4] text-[#ea580c] flex items-center justify-center">
+                <span className="w-9 h-9 rounded-full bg-[#fdf4eb] border border-[#fde68a] text-[#d97706] flex items-center justify-center shrink-0">
                   <KeyRound className="w-4 h-4" />
                 </span>
                 <div>
-                  <h3 className="text-[16px] font-semibold text-[#111111]">
+                  <h3 className="text-[16px] font-semibold text-[#000000]">
                     Groq API Key (BYOK)
                   </h3>
-                  <p className="text-[12px] text-[#6f6f6f]">
+                  <p className="text-[12px] text-[#4d5763]">
                     {userByokActive
                       ? 'Active — using your own key'
                       : hasServerGroqKey
@@ -1049,44 +1113,56 @@ export default function DashboardWorkspace() {
                   </p>
                 </div>
               </div>
-              <p className="text-[13px] text-[#6f6f6f] leading-relaxed">
+              <p className="text-[13px] text-[#4d5763] leading-relaxed">
                 Paste your own free Groq key (gsk_...) to power Whisper Large v3 Turbo transcription and GPT OSS 120B AI coaching. Saved locally in your browser (never stored in code or on Sparkyyy servers).{' '}
                 <a
                   href="https://console.groq.com/keys"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#2563eb] font-medium hover:underline"
+                  className="text-[#1082fe] font-medium hover:underline"
                 >
                   Get a free key in ~60s →
                 </a>
               </p>
-              <p className="text-[11.5px] text-[#9a9a9a]">
+              <p className="text-[11.5px] text-[#7c8490]">
                 Camera stays 100% browser-local; audio is transcribed by Groq and not archived by Sparkyyy.{' '}
-                <Link href="/privacy" className="text-[#2563eb] hover:underline">
+                <Link href="/privacy" className="text-[#1082fe] hover:underline">
                   Privacy Policy
                 </Link>
               </p>
               <input
                 type="password"
+                aria-label="Personal Groq API key"
                 autoComplete="off"
                 spellCheck={false}
                 value={groqKeyInput}
                 onChange={(e) => setGroqKeyInput(e.target.value)}
                 placeholder={userByokActive ? '•••••••••••••••• (key active — paste to replace)' : 'gsk_...'}
-                className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[13.5px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
+                className="w-full rounded-[12px] bg-[#fcfcfb] border border-[#e8e6e1] px-4 py-2.5 text-[13.5px] text-[#000000] placeholder:text-[#7c8490] focus-visible:outline-none focus-visible:bg-white focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/20 transition-all"
               />
               {groqStatus && (
-                <p className="text-[12.5px] font-medium text-[#2563eb]">{groqStatus}</p>
+                <p
+                  className={`text-[12.5px] font-medium ${
+                    groqIsError ? 'text-[#b91c1c]' : 'text-[#1082fe]'
+                  }`}
+                >
+                  {groqStatus}
+                </p>
               )}
               <div className="flex flex-wrap items-center gap-2.5">
-                <button type="submit" className="btn-brilliant-primary !py-2.5 !px-5 !text-[13.5px]">
-                  Verify & save securely
+                <button
+                  type="submit"
+                  disabled={groqBusy}
+                  className="btn-brilliant-primary !py-2.5 !px-5 !text-[13.5px] disabled:opacity-55 disabled:cursor-not-allowed"
+                >
+                  {groqBusy ? 'Validating...' : 'Verify & save securely'}
                 </button>
                 {userByokActive && (
                   <button
                     type="button"
+                    disabled={groqBusy}
                     onClick={handleClearGroqKey}
-                    className="pill-taffy px-4 py-2 text-[12.5px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
+                    className="pill-taffy px-4 py-2 text-[12.5px] font-medium text-[#4d5763] hover:text-[#000000] cursor-pointer"
                   >
                     Clear key
                   </button>
@@ -1108,30 +1184,32 @@ export default function DashboardWorkspace() {
             if (e.target === e.currentTarget) {
               setShowGroqModal(false);
               setGroqStatus('');
+              setGroqIsError(false);
             }
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               setShowGroqModal(false);
               setGroqStatus('');
+              setGroqIsError(false);
             }
           }}
-          className="fixed inset-0 z-50 bg-[#111111]/55 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0a0a0c]/55 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <form
             onSubmit={handleValidateGroqKey}
-            className="bg-white rounded-[28px] max-w-[460px] w-full p-6 sm:p-7 space-y-4 shadow-2xl border border-[#11111110]"
+            className="surface-dualite pixl-modal-enter max-w-[460px] w-full p-6 sm:p-7 space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-full bg-[#eff6ff] text-[#2563eb] flex items-center justify-center">
+                <span className="w-9 h-9 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1082fe] flex items-center justify-center shrink-0">
                   <KeyRound className="w-4 h-4" />
                 </span>
                 <div>
-                  <h3 id="groq-modal-title" className="text-[17px] font-semibold text-[#111111]">
+                  <h3 id="groq-modal-title" className="text-[17px] font-semibold text-[#000000]">
                     Your Groq API Key
                   </h3>
-                  <p className="text-[12px] text-[#6f6f6f]">
+                  <p className="text-[12px] text-[#4d5763]">
                     Saved locally in your browser · never stored in code or DB
                   </p>
                 </div>
@@ -1142,57 +1220,70 @@ export default function DashboardWorkspace() {
                 onClick={() => {
                   setShowGroqModal(false);
                   setGroqStatus('');
+                  setGroqIsError(false);
                 }}
-                className="w-8 h-8 rounded-full bg-[#f5f5f3] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[#4d5763] hover:text-[#000000] transition-colors flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-[13px] text-[#6f6f6f] leading-relaxed">
+            <p className="text-[13px] text-[#4d5763] leading-relaxed">
               Add your personal Groq key (<code>gsk_...</code>) to analyze drills with Whisper Large v3 Turbo &amp; GPT OSS 120B using your own quota.
               {hasServerGroqKey && !userByokActive ? ' Server default key is currently active as fallback.' : ''}{' '}
               <a
                 href="https://console.groq.com/keys"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#2563eb] font-medium hover:underline"
+                className="text-[#1082fe] font-medium hover:underline"
               >
                 Create free key →
               </a>
             </p>
-            <p className="text-[11.5px] text-[#9a9a9a]">
+            <p className="text-[11.5px] text-[#7c8490]">
               Video stays 100% browser-local. Audio is processed via Groq Whisper and never saved on Sparkyyy servers.
             </p>
 
             <input
               type="password"
+              aria-label="Personal Groq API key modal input"
               autoComplete="off"
               spellCheck={false}
               value={groqKeyInput}
               onChange={(e) => setGroqKeyInput(e.target.value)}
               placeholder={userByokActive ? '•••••••••••••••• (key active — paste to replace)' : 'gsk_...'}
-              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-4 py-2.5 text-[14px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
+              className="w-full rounded-[12px] bg-[#fcfcfb] border border-[#e8e6e1] px-4 py-2.5 text-[14px] text-[#000000] placeholder:text-[#7c8490] focus-visible:outline-none focus-visible:bg-white focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/20 transition-all"
             />
 
             {groqStatus && (
-              <p className="text-[12.5px] font-medium text-[#2563eb]">{groqStatus}</p>
+              <p
+                className={`text-[12.5px] font-medium ${
+                  groqIsError ? 'text-[#b91c1c]' : 'text-[#1082fe]'
+                }`}
+              >
+                {groqStatus}
+              </p>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               {userByokActive ? (
                 <button
                   type="button"
+                  disabled={groqBusy}
                   onClick={handleClearGroqKey}
-                  className="text-[13px] font-medium text-[#6f6f6f] hover:text-[#111111] cursor-pointer"
+                  className="text-[13px] font-medium text-[#4d5763] hover:text-[#000000] transition-colors cursor-pointer"
                 >
                   Clear saved key
                 </button>
               ) : (
                 <span />
               )}
-              <button type="submit" className="btn-brilliant-primary !py-2.5 !px-5 !text-[13.5px]">
-                Verify & save
+              <button
+                type="submit"
+                disabled={groqBusy}
+                className="btn-brilliant-primary !py-2.5 !px-5 !text-[13.5px] disabled:opacity-55 disabled:cursor-not-allowed"
+              >
+                {groqBusy ? 'Validating...' : 'Verify & save'}
               </button>
             </div>
           </form>

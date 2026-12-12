@@ -1,44 +1,44 @@
 @import "tailwindcss";
 
 :root {
-  /* ── Taffy exact color tokens ── */
-  --bg-page: #fafaf8;
+  /* ── Unified Editorial Surface System (Dualite + PixlPin tokens) ── */
+  --bg-page: #fcfcfb;
   --bg-white: #ffffff;
-  --surface-soft: #f7f7f7;
-  --surface-warm: #f5f4f2;
-  --surface-nav: #f1f1f1;
-  --ink: #111111;
-  --body: #6f6f6f;
-  --muted: #9a9a9a;
-  --border-subtle: #11111114;
-  --border-faint: #1111110f;
+  --surface-soft: #f7f6f3;
+  --surface-warm: #f5f4f0;
+  --surface-nav: #f3f2ee;
+  --ink: #000000;
+  --body: #4d5763;
+  --muted: #7c8490;
+  --border-subtle: #e8e6e1;
+  --border-faint: #eceae4;
 
-  /* Pastel haze — exact Taffy tokens */
-  --haze-mint: #cfe8da;
-  --haze-peach: #f9dcc4;
-  --haze-lilac: #dcd6f4;
-  --haze-sky: #d3e7f2;
-  --haze-sage: #b5d49a;
-  --haze-blush: #fde7ea;
+  /* Restrained editorial washes */
+  --haze-mint: #d8ebe0;
+  --haze-peach: #f5e2d2;
+  --haze-lilac: #e4dff4;
+  --haze-sky: #ddebf5;
+  --haze-sage: #c3dcad;
+  --haze-blush: #f9eaed;
 
-  /* Step card fills — slightly lighter */
-  --card-mint: #e1f0e7;
-  --card-peach: #fce6d4;
-  --card-sky: #deecf5;
-  --card-lilac: #e6e1f7;
+  /* Restrained accent tints */
+  --card-mint: #edf7f1;
+  --card-peach: #fdf4eb;
+  --card-sky: #eff6ff;
+  --card-lilac: #f4f2fc;
 
-  /* Accent */
-  --blue: #2563eb;
-  --blue-dark: #1d4ed8;
-  --orange: #f28c38;
+  /* Primary Cobalt & Brand Gold */
+  --blue: #1082fe;
+  --blue-dark: #096fe0;
+  --orange: #f59e0b;
 
-  /* Shadows — Taffy exact */
-  --shadow-card: 0px 1px 2px 0px #0000000f, 0px 24px 60px 0px #0000000f;
-  --shadow-card-hover: 0 1px 2px #0000000f, 0 32px 72px -8px #0000001a;
-  --shadow-pill: inset 0 2px #ffffff8c, inset 0 -2px #00000014, 0 2px #0000000d, 0 8px 14px -6px #0000002e;
-  --shadow-pill-sm: inset 0 1px #fff, inset 0 -1px #1111110d, 0 1px 2px #11111114, 0 8px 20px -8px #11111130;
-  --shadow-elevated: 0 0 0 1px #1111110a, 0 10px 24px -10px #11111147, inset 0 1px #ffffffe6;
-  --shadow-dark-card: 0 1px 2px #11111114, 0 24px 48px -16px #1111113a, inset 0 1px 0 rgba(255,255,255,0.1);
+  /* Whisper Elevation */
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.025), 0 18px 40px -24px rgba(17, 17, 17, 0.11);
+  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.03), 0 22px 46px -22px rgba(17, 17, 17, 0.16);
+  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 18px -8px rgba(0, 0, 0, 0.22);
+  --shadow-pill-sm: 0 1px 2px rgba(0, 0, 0, 0.03), inset 0 -1px 0 #eeeae6;
+  --shadow-elevated: 0 1px 3px rgba(0, 0, 0, 0.04), 0 12px 28px -14px rgba(17, 17, 17, 0.14);
+  --shadow-dark-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 24px 48px -20px rgba(0, 0, 0, 0.42);
 }
 
 @layer base {
@@ -95,102 +95,106 @@
 }
 
 @layer components {
-  /* ── Taffy Dark Glossy Pill CTA — exact extracted shadow ── */
+  /* ── Matte Obsidian Primary Pill CTA (Linear / PixlPin precision) ── */
   .btn-taffy-dark {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 100px;
-    background: linear-gradient(180deg, #2e2e2e 0%, #141414 100%);
+    border-radius: 999px;
+    background: #0a0a0c;
     color: #ffffff;
-    border: 1px solid #0a0a0a;
-    padding: 14px 26px;
-    font-size: 15px;
+    border: 1px solid #18181b;
+    padding: 12px 22px;
+    font-size: 14px;
     font-weight: 500;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.012em;
     line-height: 1;
     box-shadow: var(--shadow-pill);
-    transition: transform 200ms cubic-bezier(0.2, 0.7, 0.1, 1),
-      box-shadow 200ms cubic-bezier(0.2, 0.7, 0.1, 1),
-      background 200ms ease;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 160ms ease;
     cursor: pointer;
     white-space: nowrap;
   }
 
   .btn-taffy-dark:hover {
-    transform: translateY(-2px);
-    background: linear-gradient(180deg, #383838 0%, #1a1a1a 100%);
-    box-shadow: inset 0 2px #ffffff8c, inset 0 -2px #00000018, 0 4px #0000000d, 0 14px 28px -6px #0000003a;
+    transform: translateY(-1px);
+    background: #1c1d22;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), 0 12px 24px -10px rgba(0, 0, 0, 0.28);
   }
 
   .btn-taffy-dark:active {
-    transform: translateY(0px);
+    transform: scale(0.985);
   }
 
-  /* ── Dualite-inspired Tactile Primary Pill (Cobalt #1082fe) ── */
+  /* ── Cobalt Primary CTA (#1082fe) ── */
   .btn-brilliant-primary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.55rem;
     border-radius: 999px;
-    background: linear-gradient(180deg, #1b8bff 0%, #1082fe 100%);
+    background: #1082fe;
     color: #ffffff;
     border: 1px solid #0b6fe0;
-    padding: 12px 24px;
+    padding: 12px 22px;
     font-size: 14px;
     font-weight: 500;
     letter-spacing: -0.012em;
     line-height: 1;
-    box-shadow: 0 1px 2px rgba(16, 130, 254, 0.22), 0 10px 22px -10px rgba(16, 130, 254, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.24);
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      background 180ms ease;
+    box-shadow: 0 1px 2px rgba(16, 130, 254, 0.2), 0 8px 20px -10px rgba(16, 130, 254, 0.45);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 160ms ease;
     cursor: pointer;
     white-space: nowrap;
   }
 
   .btn-brilliant-primary:hover {
     transform: translateY(-1px);
-    background: linear-gradient(180deg, #1082fe 0%, #096fe0 100%);
-    box-shadow: 0 2px 4px rgba(16, 130, 254, 0.24), 0 14px 28px -10px rgba(16, 130, 254, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    background: #096fe0;
+    box-shadow: 0 2px 4px rgba(16, 130, 254, 0.22), 0 12px 26px -10px rgba(16, 130, 254, 0.52);
   }
 
   .btn-brilliant-primary:active {
-    transform: translateY(0px);
-    box-shadow: 0 1px 2px rgba(16, 130, 254, 0.2), inset 0 1px 2px rgba(0, 0, 0, 0.12);
+    transform: scale(0.985);
   }
 
-  /* ── Frosted Glass Card ── */
+  /* ── Editorial Paper Glass ── */
   .glass-card {
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: blur(20px) saturate(1.6);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6);
-    border: 1px solid rgba(255, 255, 255, 0.85);
-    box-shadow: 0 12px 36px rgba(17, 17, 17, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    border: 1px solid #e8e6e1;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.025), 0 20px 44px -26px rgba(17, 17, 17, 0.12);
   }
 
-  /* ── Tactile Pill (Dualite warm-stone lip) ── */
+  /* ── Secondary Architectural Pill ── */
   .pill-taffy {
     display: inline-flex;
     align-items: center;
     border-radius: 999px;
     border: 1px solid #e6e4df;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), inset 0 -2px 0 #eeeae6;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025), inset 0 -1.5px 0 #eeeae6;
     background: #ffffff;
     line-height: 1;
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 180ms ease,
-      box-shadow 200ms ease,
-      background-color 180ms ease;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 160ms ease,
+      box-shadow 180ms ease,
+      background-color 160ms ease;
   }
 
   .pill-taffy:hover {
-    border-color: #d6d3cd;
+    border-color: #d2cec5;
+    background: #fcfcfb;
   }
 
-  /* ── Dualite Architectural Surface ── */
+  .pill-taffy:active {
+    transform: scale(0.985);
+  }
+
+  /* ── Architectural Surface Card ── */
   .surface-dualite {
     border-radius: 20px;
     background: #ffffff;
@@ -202,50 +206,52 @@
     background: radial-gradient(ellipse 85% 75% at 50% 15%, #ffffff 0%, #faf9f6 100%);
   }
 
-  /* ── Taffy Elevated Card (exact token) ── */
+  /* ── Unified Card (static default — add .card-interactive on clickable cards) ── */
   .card-taffy {
-    border-radius: 28px;
-    border: 1px solid var(--border-faint);
+    border-radius: 20px;
+    background: #ffffff;
+    border: 1px solid #e8e6e1;
     box-shadow: var(--shadow-card);
-    transition: box-shadow 240ms ease, transform 240ms cubic-bezier(0.2, 0.7, 0.1, 1);
+    transition: box-shadow 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
   }
 
-  .card-taffy:hover {
+  .card-interactive:hover {
+    border-color: #d6d3cb;
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
   }
 
-  /* ── Taffy Dark Card ── */
+  /* ── Matte Charcoal Dark Stage Card ── */
   .card-taffy-dark {
-    border-radius: 28px;
-    background: linear-gradient(180deg, #1d1d1d 0%, #111111 100%);
+    border-radius: 20px;
+    background: #0a0a0c;
+    border: 1px solid rgba(255, 255, 255, 0.09);
     box-shadow: var(--shadow-dark-card);
   }
 }
 
-/* ── Haze backgrounds (Taffy exact) ── */
+/* ── Restrained Studio Ambient Backgrounds ── */
 .haze-hero {
   background:
-    radial-gradient(circle at 20% 60%, rgba(207, 232, 218, 0.52) 0%, transparent 44%),
-    radial-gradient(circle at 50% 38%, rgba(249, 220, 196, 0.48) 0%, transparent 46%),
-    radial-gradient(circle at 80% 60%, rgba(220, 214, 244, 0.52) 0%, transparent 44%),
-    var(--bg-page);
+    radial-gradient(ellipse 68% 46% at 50% 0%, rgba(16, 130, 254, 0.055) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 42% at 22% 55%, rgba(251, 191, 36, 0.06) 0%, transparent 60%),
+    #fcfcfb;
 }
 
 .haze-pastel-soft {
   background:
-    radial-gradient(circle at 15% 20%, rgba(249, 220, 196, 0.42) 0%, transparent 48%),
-    radial-gradient(circle at 85% 80%, rgba(220, 214, 244, 0.42) 0%, transparent 48%),
-    var(--bg-page);
+    radial-gradient(ellipse 60% 45% at 20% 25%, rgba(16, 130, 254, 0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 80% 75%, rgba(245, 158, 11, 0.04) 0%, transparent 60%),
+    #fcfcfb;
 }
 
 .haze-mint {
   background:
-    radial-gradient(circle at 30% 40%, rgba(207, 232, 218, 0.6) 0%, transparent 55%),
-    var(--bg-page);
+    radial-gradient(circle at 30% 40%, rgba(207, 232, 218, 0.42) 0%, transparent 55%),
+    #fcfcfb;
 }
 
-/* ── Misc animations ── */
+/* ── PixlPin Motion & Control Primitives ── */
 @keyframes floatSlow {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-6px); }
@@ -264,14 +270,73 @@
   animation: ticker 28s linear infinite;
 }
 
-@keyframes shimmer {
-  0% { opacity: 0.6; }
-  50% { opacity: 1; }
-  100% { opacity: 0.6; }
+@keyframes pixlModalEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pixl-modal-enter {
+  animation: pixlModalEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pixlFadeSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pixl-fade-slide {
+  animation: pixlFadeSlide 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pixlMatrixPulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.pixl-matrix-dot {
+  animation: pixlMatrixPulse 1.05s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-float-slow,
+  .animate-ticker,
+  .pixl-modal-enter,
+  .pixl-fade-slide,
+  .pixl-matrix-dot {
+    animation: none !important;
+  }
+
+  .btn-taffy-dark:hover,
+  .btn-brilliant-primary:hover,
+  .card-interactive:hover {
+    transform: none !important;
+  }
 }
 
 /* ── Scrollbar ── */
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #11111120; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #11111140; }
+::-webkit-scrollbar-thumb { background: rgba(17, 17, 17, 0.14); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(17, 17, 17, 0.28); }

@@ -4,15 +4,19 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Award,
+  ChevronDown,
   Download,
   Eye,
   Gauge,
+  Mic,
   Plus,
   RotateCcw,
+  Search,
   Sparkles,
 } from 'lucide-react';
 import type { DrillRecord, VocabItem } from '@/lib/appwrite/server';
 import type { TrackOption } from '@/lib/sparkyyy-data';
+import { PixlEmptyState } from '../ui/PixlControls';
 
 type Timeframe = 'daily' | 'weekly' | 'monthly';
 type DonutMode = 'tracks' | 'pillars';
@@ -152,7 +156,7 @@ export default function ProgressOverview({
 
   // Donut breakdown
   const donutSegments = useMemo(() => {
-    const colors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6'];
+    const colors = ['#1082fe', '#10b981', '#f59e0b', '#0a0a0c'];
     if (donutMode === 'pillars') {
       const clarityAvg =
         recentDrills.length > 0
@@ -272,15 +276,15 @@ export default function ProgressOverview({
   const activePoint = hoveredIdx !== null ? chartSeries[hoveredIdx] : chartSeries[chartSeries.length - 1];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pixl-fade-slide">
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[24px] sm:text-[30px] font-semibold tracking-[-0.03em] text-[#111111]">
-            Speaking Progress
+          <h1 className="font-serif-display text-[32px] sm:text-[36px] leading-[1.08] text-[#000000]">
+            Speaking <span className="italic text-[#1082fe]">Progress</span>
           </h1>
-          <p className="text-[14px] text-[#6f6f6f] mt-0.5">
-            Welcome back, {firstName}.{' '}
+          <p className="text-[14px] text-[#4d5763] mt-1">
+            Welcome back, <span className="text-[#000000] font-medium">{firstName}</span>.{' '}
             {recentDrills.length > 0
               ? `You've logged ${recentDrills.length} rehearsal${recentDrills.length === 1 ? '' : 's'}${
                   dayStreak > 0 ? ` with a ${dayStreak}-day streak.` : '.'
@@ -294,15 +298,15 @@ export default function ProgressOverview({
             type="button"
             onClick={handleExportCsv}
             disabled={recentDrills.length === 0}
-            className="pill-taffy px-4 py-2 text-[13px] font-medium text-[#111111] bg-white hover:bg-[#f7f7f7] disabled:opacity-45 cursor-pointer gap-1.5"
+            className="pill-taffy px-4 py-2 text-[13px] font-medium text-[#000000] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer gap-1.5"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 text-[#4d5763]" />
             <span>Export CSV</span>
           </button>
           <button
             type="button"
             onClick={onStartNewDrill}
-            className="btn-taffy-dark !px-4 !py-2 text-[13px] cursor-pointer"
+            className="btn-brilliant-primary !px-4 !py-2 text-[13px] cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New Drill</span>
@@ -310,33 +314,33 @@ export default function ProgressOverview({
         </div>
       </div>
 
-      {/* 4 Colored-Icon KPI Cards */}
+      {/* 4 Architectural KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Card 1: Confidence */}
-        <div className="rounded-2xl border border-[#1111110e] bg-white p-5 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+        <div className="surface-dualite !rounded-[18px] p-5">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-600 flex items-center justify-center">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-[11px] bg-[#eff6ff] border border-[#bfdbfe] text-[#1082fe] flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#f4f4f5] text-[11.5px] font-semibold text-[#111111]">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[11.5px] font-medium tabular-nums text-[#000000]">
               {stats.scoreDelta !== null
                 ? `${stats.scoreDelta >= 0 ? '↗ +' : '↘ '}${stats.scoreDelta} pts`
                 : 'Baseline'}
             </span>
           </div>
-          <p className="text-[12.5px] text-[#6f6f6f] font-medium">Confidence Score</p>
-          <p className="text-[26px] font-semibold tracking-[-0.03em] text-[#111111] mt-0.5 tabular-nums">
+          <p className="text-[12.5px] text-[#4d5763] font-medium">Confidence Score</p>
+          <p className="text-[26px] font-semibold tracking-[-0.03em] text-[#000000] mt-0.5 tabular-nums">
             {avgScore !== null ? `${avgScore} / 100` : '—'}
           </p>
         </div>
 
         {/* Card 2: Speaking Pace */}
-        <div className="rounded-2xl border border-[#1111110e] bg-white p-5 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+        <div className="surface-dualite !rounded-[18px] p-5">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center">
-              <Gauge className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-[11px] bg-[#fffbeb] border border-[#fde68a] text-[#d97706] flex items-center justify-center">
+              <Gauge className="w-4 h-4" />
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-orange-50 text-[11.5px] font-semibold text-orange-700">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#fffbeb] border border-[#fde68a] text-[11.5px] font-medium text-[#b45309]">
               {stats.avgWpm === null
                 ? 'Target 115–155'
                 : stats.avgWpm < 115
@@ -346,40 +350,40 @@ export default function ProgressOverview({
                 : 'Ideal band'}
             </span>
           </div>
-          <p className="text-[12.5px] text-[#6f6f6f] font-medium">Speaking Pace</p>
-          <p className="text-[26px] font-semibold tracking-[-0.03em] text-[#111111] mt-0.5 tabular-nums">
+          <p className="text-[12.5px] text-[#4d5763] font-medium">Speaking Pace</p>
+          <p className="text-[26px] font-semibold tracking-[-0.03em] text-[#000000] mt-0.5 tabular-nums">
             {stats.avgWpm !== null ? `${stats.avgWpm} WPM` : '—'}
           </p>
         </div>
 
         {/* Card 3: Eye Contact */}
-        <div className="rounded-2xl border border-[#1111110e] bg-white p-5 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+        <div className="surface-dualite !rounded-[18px] p-5">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center">
-              <Eye className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-[11px] bg-[#eff6ff] border border-[#bfdbfe] text-[#1082fe] flex items-center justify-center">
+              <Eye className="w-4 h-4" />
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-[11.5px] font-semibold text-sky-700">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[11.5px] font-medium text-[#4d5763]">
               On-device
             </span>
           </div>
-          <p className="text-[12.5px] text-[#6f6f6f] font-medium">Eye Contact</p>
-          <p className="text-[26px] font-semibold tracking-[-0.03em] text-[#111111] mt-0.5 tabular-nums">
+          <p className="text-[12.5px] text-[#4d5763] font-medium">Eye Contact</p>
+          <p className="text-[26px] font-semibold tracking-[-0.03em] text-[#000000] mt-0.5 tabular-nums">
             {stats.avgEye !== null ? `${stats.avgEye}%` : '—'}
           </p>
         </div>
 
         {/* Card 4: Drills & Vocab */}
-        <div className="rounded-2xl border border-[#1111110e] bg-white p-5 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+        <div className="surface-dualite !rounded-[18px] p-5">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-              <Award className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-[11px] bg-[#ecfdf5] border border-[#a7f3d0] text-[#059669] flex items-center justify-center">
+              <Award className="w-4 h-4" />
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-[11.5px] font-semibold text-emerald-700">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[11.5px] font-medium tabular-nums text-[#047857]">
               {stats.masteredVocab} mastered
             </span>
           </div>
-          <p className="text-[12.5px] text-[#6f6f6f] font-medium">Drills &amp; Vocab</p>
-          <p className="text-[26px] font-semibold tracking-[-0.03em] text-[#111111] mt-0.5 tabular-nums">
+          <p className="text-[12.5px] text-[#4d5763] font-medium">Drills &amp; Vocab</p>
+          <p className="text-[26px] font-semibold tracking-[-0.03em] text-[#000000] mt-0.5 tabular-nums">
             {recentDrills.length} {recentDrills.length === 1 ? 'Drill' : 'Drills'}
           </p>
         </div>
@@ -388,36 +392,42 @@ export default function ProgressOverview({
       {/* 2-Column Analytics Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Dual-Curve Speaking Performance Chart */}
-        <div className="lg:col-span-8 rounded-2xl border border-[#1111110e] bg-white p-5 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+        <div className="lg:col-span-8 surface-dualite p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-[16px] font-semibold text-[#111111]">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-[16px] font-semibold text-[#000000]">
                   Speaking Performance
                 </h2>
                 {isSampleChart && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] text-[#2563eb] text-[11px] font-medium">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1082fe] text-[11px] font-medium">
                     Sample curve · Run 2 drills to plot live
                   </span>
                 )}
               </div>
-              <p className="text-[12.5px] text-[#6f6f6f] mt-0.5">
+              <p className="text-[12.5px] text-[#4d5763] mt-0.5 tabular-nums">
                 {activePoint
                   ? `${activePoint.label} · Clarity ${activePoint.clarity} · Confidence ${activePoint.confidence} · ${activePoint.wpm} WPM`
                   : 'Clarity vs Confidence trajectory'}
               </p>
             </div>
 
-            <div className="flex items-center gap-1 rounded-lg bg-[#f4f4f5] p-1 text-[12px]">
+            <div
+              role="tablist"
+              aria-label="Chart timeframe"
+              className="flex items-center gap-1 rounded-full bg-[#fcfcfb] border border-[#e6e4df] p-1 text-[12px]"
+            >
               {(['daily', 'weekly', 'monthly'] as const).map((tf) => (
                 <button
                   key={tf}
+                  role="tab"
+                  aria-selected={timeframe === tf}
                   type="button"
                   onClick={() => setTimeframe(tf)}
-                  className={`px-2.5 py-1 rounded-md font-medium capitalize transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-full font-medium capitalize transition-colors cursor-pointer ${
                     timeframe === tf
-                      ? 'bg-white text-[#111111] shadow-xs'
-                      : 'text-[#6f6f6f] hover:text-[#111111]'
+                      ? 'bg-[#0a0a0c] text-white'
+                      : 'text-[#4d5763] hover:text-[#000000]'
                   }`}
                 >
                   {tf}
@@ -427,16 +437,21 @@ export default function ProgressOverview({
           </div>
 
           {/* SVG Dual Spline Chart */}
-          <div className="relative w-full overflow-hidden">
-            <svg viewBox={`0 0 ${svgW} ${svgH}`} className="w-full h-[210px]" role="img" aria-label="Speaking performance chart">
+          <div className="relative w-full overflow-hidden rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-2">
+            <svg
+              viewBox={`0 0 ${svgW} ${svgH}`}
+              className="w-full h-[175px] sm:h-[210px]"
+              role="img"
+              aria-label="Speaking performance chart"
+            >
               <defs>
                 <linearGradient id="clarityGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.22" />
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.2" />
                   <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
                 </linearGradient>
                 <linearGradient id="confGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.18" />
-                  <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#1082fe" stopOpacity="0.18" />
+                  <stop offset="100%" stopColor="#1082fe" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
@@ -450,10 +465,10 @@ export default function ProgressOverview({
                       y1={y}
                       x2={svgW - padX}
                       y2={y}
-                      stroke="#1111110d"
+                      stroke="#eceae4"
                       strokeDasharray="4 4"
                     />
-                    <text x={4} y={y + 4} fontSize="10" fill="#9a9a9a">
+                    <text x={4} y={y + 4} fontSize="10" fill="#7c8490">
                       {tick}
                     </text>
                   </g>
@@ -464,9 +479,9 @@ export default function ProgressOverview({
               <path d={clarityArea} fill="url(#clarityGrad)" />
               <path d={confArea} fill="url(#confGrad)" />
               <path d={clarityLine} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" />
-              <path d={confLine} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" />
+              <path d={confLine} fill="none" stroke="#1082fe" strokeWidth="2.5" strokeLinecap="round" />
 
-              {/* Interactive Points & X Labels */}
+              {/* Interactive Points & X Labels (hover + click/tap supported) */}
               {chartSeries.map((pt, i) => {
                 const cp = clarityPts[i];
                 const fp = confPts[i];
@@ -476,12 +491,13 @@ export default function ProgressOverview({
                     key={`${pt.label}-${i}`}
                     onMouseEnter={() => setHoveredIdx(i)}
                     onMouseLeave={() => setHoveredIdx(null)}
+                    onClick={() => setHoveredIdx(i)}
                     className="cursor-pointer"
                   >
                     <rect
-                      x={cp.x - 16}
+                      x={cp.x - 18}
                       y={padTop}
-                      width={32}
+                      width={36}
                       height={plotH}
                       fill="transparent"
                     />
@@ -491,14 +507,14 @@ export default function ProgressOverview({
                         y1={padTop}
                         x2={cp.x}
                         y2={padTop + plotH}
-                        stroke="#11111120"
+                        stroke="#d6d3cb"
                         strokeDasharray="3 3"
                       />
                     )}
                     <circle
                       cx={cp.x}
                       cy={cp.y}
-                      r={isHover ? 5 : 3}
+                      r={isHover ? 5.5 : 3.5}
                       fill="#10b981"
                       stroke="#ffffff"
                       strokeWidth="1.5"
@@ -506,8 +522,8 @@ export default function ProgressOverview({
                     <circle
                       cx={fp.x}
                       cy={fp.y}
-                      r={isHover ? 5 : 3}
-                      fill="#2563eb"
+                      r={isHover ? 5.5 : 3.5}
+                      fill="#1082fe"
                       stroke="#ffffff"
                       strokeWidth="1.5"
                     />
@@ -516,7 +532,7 @@ export default function ProgressOverview({
                       y={svgH - 6}
                       textAnchor="middle"
                       fontSize="10"
-                      fill="#6f6f6f"
+                      fill="#4d5763"
                     >
                       {pt.label}
                     </text>
@@ -526,31 +542,41 @@ export default function ProgressOverview({
             </svg>
           </div>
 
-          <div className="flex items-center gap-5 pt-2 text-[12px] text-[#6f6f6f]">
+          <div className="flex items-center gap-5 pt-3 text-[12px] text-[#4d5763]">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#10b981]" />
               Clarity &amp; Structure
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#2563eb]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#1082fe]" />
               Confidence Score
             </span>
           </div>
         </div>
 
         {/* Right: Track / Pillar Donut Chart */}
-        <div className="lg:col-span-4 rounded-2xl border border-[#1111110e] bg-white p-5 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] flex flex-col justify-between">
+        <div className="lg:col-span-4 surface-dualite p-5 sm:p-6 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-4">
-            <h2 className="text-[16px] font-semibold text-[#111111]">Focus Mix</h2>
-            <select
-              aria-label="Donut breakdown mode"
-              value={donutMode}
-              onChange={(e) => setDonutMode(e.target.value as DonutMode)}
-              className="text-[12px] font-medium text-[#4b5563] bg-[#f4f4f5] rounded-lg px-2.5 py-1 cursor-pointer focus-visible:outline-none"
-            >
-              <option value="tracks">By Track</option>
-              <option value="pillars">By Pillar</option>
-            </select>
+            <div className="flex items-center gap-2">
+              <h2 className="text-[16px] font-semibold text-[#000000]">Focus Mix</h2>
+              {recentDrills.length === 0 && donutMode === 'tracks' && (
+                <span className="px-2 py-0.5 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[10.5px] font-medium text-[#7c8490]">
+                  Sample
+                </span>
+              )}
+            </div>
+            <div className="relative">
+              <select
+                aria-label="Donut breakdown mode"
+                value={donutMode}
+                onChange={(e) => setDonutMode(e.target.value as DonutMode)}
+                className="appearance-none text-[12px] font-medium text-[#000000] bg-[#fcfcfb] border border-[#e6e4df] rounded-full pl-3 pr-7 py-1 cursor-pointer focus-visible:outline-none focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/20 transition-all"
+              >
+                <option value="tracks">By Track</option>
+                <option value="pillars">By Pillar</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-[#4d5763] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
           </div>
 
           {/* Multi-segment SVG Donut */}
@@ -562,7 +588,7 @@ export default function ProgressOverview({
                   cy="60"
                   r="46"
                   fill="none"
-                  stroke="#f4f4f5"
+                  stroke="#f3f2ee"
                   strokeWidth="16"
                 />
                 {donutSegments.map((seg, idx) => {
@@ -584,26 +610,27 @@ export default function ProgressOverview({
                       strokeDasharray={`${dash} ${circumference}`}
                       strokeDashoffset={-offset}
                       strokeLinecap="butt"
+                      className="transition-all duration-300"
                     />
                   );
                 })}
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-[22px] font-semibold tracking-tight text-[#111111]">
+                <span className="text-[22px] font-semibold tracking-tight tabular-nums text-[#000000]">
                   {avgScore !== null ? `${avgScore}%` : `${recentDrills.length}`}
                 </span>
-                <span className="text-[11px] text-[#6f6f6f]">
+                <span className="text-[11px] text-[#4d5763]">
                   {avgScore !== null ? 'Avg score' : 'Drills'}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[#1111110a] text-center">
+          <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[#eceae4] text-center">
             {donutSegments.map((seg) => (
               <div key={seg.label} className="min-w-0">
-                <p className="text-[16px] font-semibold text-[#111111] tabular-nums">{seg.pct}%</p>
-                <p className="text-[11.5px] text-[#6f6f6f] truncate flex items-center justify-center gap-1">
+                <p className="text-[16px] font-semibold text-[#000000] tabular-nums">{seg.pct}%</p>
+                <p className="text-[11.5px] text-[#4d5763] truncate flex items-center justify-center gap-1">
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: seg.color }}
@@ -619,123 +646,132 @@ export default function ProgressOverview({
       {/* Bottom Row: Direct Prompt Launcher + Recent Rehearsals */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Direct Prompt Launcher */}
-        <div className="lg:col-span-6 rounded-2xl border border-[#1111110e] bg-white p-5 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] space-y-4">
+        <div className="lg:col-span-6 surface-dualite p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-[16px] font-semibold text-[#111111]">
+              <h2 className="text-[16px] font-semibold text-[#000000]">
                 Quick-Launch a Prompt
               </h2>
-              <p className="text-[12.5px] text-[#6f6f6f]">
+              <p className="text-[12.5px] text-[#4d5763]">
                 Add your own question or jump straight into {activeTrack.shortLabel}.
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleCustomSubmit} className="flex items-center gap-2">
+          <form onSubmit={handleCustomSubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <input
               type="text"
+              aria-label="Custom speaking prompt"
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
               placeholder="Type any topic or interview question..."
-              className="flex-1 rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] text-[#111111] placeholder:text-[#9a9a9a] focus-visible:outline-none focus-visible:border-[#2563eb]"
+              className="flex-1 min-w-0 rounded-[12px] bg-[#fcfcfb] border border-[#e8e6e1] px-3.5 py-2.5 text-[13.5px] text-[#000000] placeholder:text-[#7c8490] focus-visible:outline-none focus-visible:bg-white focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/20 transition-all"
             />
             <button
               type="submit"
               disabled={!customPrompt.trim()}
-              className="btn-taffy-dark !px-4 !py-2.5 text-[13px] disabled:opacity-45 cursor-pointer shrink-0"
+              className="btn-taffy-dark !px-4 !py-2.5 text-[13px] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shrink-0"
             >
               <span>Practice this</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>
 
-          <div className="space-y-2.5">
-            {filteredPrompts.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-xl border border-[#1111110e] bg-[#fafaf8] p-3.5 flex items-center justify-between gap-3 hover:border-[#2563eb]/40 transition-colors"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#2563eb]">
-                      {item.category}
-                    </span>
-                    {item.framework && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-[#11111110] text-[#4b5563]">
-                        {item.framework}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[13.5px] font-medium text-[#111111] line-clamp-2">
-                    {item.topic}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onPracticePrompt(item.topic)}
-                  className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-[#11111114] text-[12px] font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+          {filteredPrompts.length === 0 ? (
+            <div className="rounded-[14px] border border-dashed border-[#e8e6e1] bg-[#fcfcfb] p-5 text-center text-[13px] text-[#4d5763]">
+              No preset prompts match “{searchQuery}”. Enter a topic above to rehearse it immediately.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredPrompts.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-[14px] border border-[#e8e6e1] bg-[#fcfcfb] p-3.5 flex items-center justify-between gap-3 hover:border-[#1082fe]/45 hover:bg-white transition-all"
                 >
-                  Practice →
-                </button>
-              </div>
-            ))}
-          </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[11px] font-semibold text-[#1082fe]">
+                        {item.category}
+                      </span>
+                      {item.framework && (
+                        <span className="text-[10.5px] font-medium px-1.5 py-0.5 rounded bg-white border border-[#e6e4df] text-[#4d5763]">
+                          {item.framework}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[13.5px] font-medium text-[#000000] line-clamp-2">
+                      {item.topic}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onPracticePrompt(item.topic)}
+                    className="pill-taffy shrink-0 px-3 py-1.5 text-[12px] font-semibold text-[#000000] hover:border-[#1082fe] hover:text-[#1082fe] cursor-pointer"
+                  >
+                    Practice →
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Recent Rehearsals */}
-        <div className="lg:col-span-6 rounded-2xl border border-[#1111110e] bg-white p-5 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] space-y-4">
+        <div className="lg:col-span-6 surface-dualite p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-[16px] font-semibold text-[#111111]">Recent Rehearsals</h2>
-              <p className="text-[12.5px] text-[#6f6f6f]">
+              <h2 className="text-[16px] font-semibold text-[#000000]">Recent Rehearsals</h2>
+              <p className="text-[12.5px] text-[#4d5763]">
                 Retry any past prompt to compare your improvement.
               </p>
             </div>
-            <span className="text-[12px] text-[#6f6f6f]">{recentDrills.length} total</span>
+            <span className="text-[12px] text-[#4d5763] tabular-nums">{recentDrills.length} total</span>
           </div>
 
-          {filteredDrills.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#1111111a] bg-[#fafaf8] p-8 text-center space-y-3">
-              <p className="text-[14px] font-medium text-[#111111]">No drills recorded yet</p>
-              <p className="text-[12.5px] text-[#6f6f6f] max-w-[300px] mx-auto">
-                Record your first 60-second answer in Practice Studio to see scores, WPM, and eye
-                contact trends here.
-              </p>
-              <button
-                type="button"
-                onClick={onStartNewDrill}
-                className="pill-taffy px-4 py-2 text-[12.5px] font-semibold text-[#111111] cursor-pointer"
-              >
-                Open Practice Studio →
-              </button>
-            </div>
+          {recentDrills.length === 0 ? (
+            <PixlEmptyState
+              compact
+              icon={<Mic className="w-5 h-5" />}
+              title="No drills recorded yet"
+              description="Record your first 60-second answer in Practice Studio to see scores, WPM, and eye contact trends here."
+              actionLabel="Open Practice Studio →"
+              onAction={onStartNewDrill}
+              actionVariant="pill"
+            />
+          ) : filteredDrills.length === 0 ? (
+            <PixlEmptyState
+              compact
+              icon={<Search className="w-5 h-5" />}
+              title={`No rehearsals matching “${searchQuery}”`}
+              description="Try searching another track keyword or clear your search query in the top bar."
+            />
           ) : (
             <div className="space-y-2.5">
               {filteredDrills.map((drill) => (
                 <div
                   key={drill.id}
-                  className="rounded-xl border border-[#1111110e] bg-[#fafaf8] p-3.5 flex items-center justify-between gap-3"
+                  className="rounded-[14px] border border-[#e8e6e1] bg-[#fcfcfb] p-3.5 flex items-center justify-between gap-3 hover:border-[#d2cec5] transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="text-[11px] font-semibold text-[#2563eb]">
+                      <span className="text-[11px] font-semibold text-[#1082fe]">
                         {drill.track}
                       </span>
-                      <span className="text-[11px] text-[#6f6f6f]">{drill.wpm} WPM</span>
+                      <span className="text-[11px] text-[#4d5763] tabular-nums">{drill.wpm} WPM</span>
                       {typeof drill.confidenceScore === 'number' && (
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                        <span className="text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-full bg-[#ecfdf5] text-[#047857]">
                           {drill.confidenceScore}/100
                         </span>
                       )}
                     </div>
-                    <p className="text-[13.5px] font-medium text-[#111111] truncate">
+                    <p className="text-[13.5px] font-medium text-[#000000] truncate">
                       {drill.prompt}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onPracticePrompt(drill.prompt)}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#11111114] text-[12px] font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+                    className="pill-taffy shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-semibold text-[#000000] hover:border-[#1082fe] hover:text-[#1082fe] cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Retry</span>

@@ -142,6 +142,23 @@ export default function ShadowSprintModal({
     shadowStats.wordCount >= 8 &&
     (shadowStats.fillers <= originalFillers || shadowStats.coveragePct >= 45);
 
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        stopAudio();
+        stopListening();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose, stopAudio, stopListening]);
+
   return (
     <div
       role="dialog"
@@ -156,7 +173,7 @@ export default function ShadowSprintModal({
       }}
       className="fixed inset-0 z-50 bg-[#0a0a0c]/55 backdrop-blur-sm flex items-center justify-center p-3.5 sm:p-5 overflow-y-auto"
     >
-      <div className="surface-dualite max-w-[660px] w-full p-5 sm:p-7 space-y-5 my-auto">
+      <div className="surface-dualite pixl-modal-enter max-w-[660px] w-full p-5 sm:p-7 space-y-5 my-auto">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <SparkyyyMascot
@@ -232,8 +249,8 @@ export default function ShadowSprintModal({
         )}
 
         {phase === 'running' && (
-          <div className="space-y-3 pt-3 border-t border-[#eceae4]">
-            <div className="flex items-center justify-between gap-3">
+          <div className="pixl-fade-slide space-y-3 pt-3 border-t border-[#eceae4]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444] animate-pulse" />
                 <span className="font-mono text-[15px] font-semibold tabular-nums text-[#000000]">
@@ -266,27 +283,27 @@ export default function ShadowSprintModal({
         )}
 
         {phase === 'done' && (
-          <div className="space-y-4 pt-3 border-t border-[#eceae4]">
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3.5 text-center">
-                <p className="text-[11.5px] font-medium text-[#4d5763]">Rewrite Match</p>
-                <p className="text-[20px] font-semibold tabular-nums text-[#1082fe] mt-0.5">
+          <div className="pixl-fade-slide space-y-4 pt-3 border-t border-[#eceae4]">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3 text-center">
+                <p className="text-[11px] font-medium text-[#4d5763]">Match</p>
+                <p className="text-[18px] sm:text-[20px] font-semibold tabular-nums text-[#1082fe] mt-0.5">
                   {shadowStats.coveragePct}%
                 </p>
               </div>
-              <div className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3.5 text-center">
-                <p className="text-[11.5px] font-medium text-[#4d5763]">Pace</p>
-                <p className="text-[20px] font-semibold tabular-nums text-[#000000] mt-0.5">
+              <div className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3 text-center">
+                <p className="text-[11px] font-medium text-[#4d5763]">Pace</p>
+                <p className="text-[18px] sm:text-[20px] font-semibold tabular-nums text-[#000000] mt-0.5">
                   {shadowStats.wpm > 0 ? `${shadowStats.wpm}` : '—'}
                 </p>
-                <p className="text-[11px] text-[#4d5763] tabular-nums">
+                <p className="text-[10.5px] text-[#4d5763] tabular-nums">
                   was {originalWpm > 0 ? `${originalWpm}` : '—'} WPM
                 </p>
               </div>
-              <div className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3.5 text-center">
-                <p className="text-[11.5px] font-medium text-[#4d5763]">Fillers</p>
-                <p className="text-[20px] font-semibold tabular-nums text-[#059669] mt-0.5">{shadowStats.fillers}</p>
-                <p className="text-[11px] text-[#4d5763] tabular-nums">was {originalFillers}</p>
+              <div className="rounded-[14px] bg-[#fcfcfb] border border-[#eceae4] p-3 text-center">
+                <p className="text-[11px] font-medium text-[#4d5763]">Fillers</p>
+                <p className="text-[18px] sm:text-[20px] font-semibold tabular-nums text-[#059669] mt-0.5">{shadowStats.fillers}</p>
+                <p className="text-[10.5px] text-[#4d5763] tabular-nums">was {originalFillers}</p>
               </div>
             </div>
 

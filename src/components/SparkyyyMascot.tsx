@@ -33,7 +33,8 @@ export default function SparkyyyMascot({
   useEffect(() => {
     if (!animate || !rootRef.current) return;
 
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
       // Confident float for the whole mascot
       gsap.to(rootRef.current, {
         y: mood === 'celebrate' ? -9 : mood === 'breathe' ? -10 : mood === 'alert' ? -3 : -6,
@@ -82,9 +83,9 @@ export default function SparkyyyMascot({
           }
         );
       }
-    }, rootRef);
+    });
 
-    return () => ctx.revert();
+    return () => mm.revert();
   }, [animate, mood]);
 
   return (

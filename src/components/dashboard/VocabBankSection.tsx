@@ -6,8 +6,6 @@ import {
   Bookmark,
   BookmarkCheck,
   Calendar,
-  Check,
-  Gauge,
   Plus,
   Sparkles,
   Volume2,
@@ -15,6 +13,7 @@ import {
 import SparkyyyMascot from '../SparkyyyMascot';
 import { getDailyFiveWords, type DictionaryEntry } from '@/lib/dictionary-data';
 import type { VocabItem } from '@/lib/appwrite/server';
+import { PixlCheckbox, PixlSwitch } from '../ui/PixlControls';
 
 interface VocabBankSectionProps {
   savedVocab: VocabItem[];
@@ -45,9 +44,11 @@ export default function VocabBankSection({
   const [newStrong, setNewStrong] = useState('');
   const [newExample, setNewExample] = useState('');
 
-  // Pronunciation playback state
+  // Pronunciation playback & form confirmation state
   const [slowMode, setSlowMode] = useState(false);
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [audioNotice, setAudioNotice] = useState('');
+  const [customNotice, setCustomNotice] = useState('');
 
   const initialFallback = useMemo(() => getDailyFiveWords(), []);
   const dateKey = useMemo(() => getLocalDateKey(), []);
@@ -144,34 +145,42 @@ export default function VocabBankSection({
   }
 
   function speakWithWebSpeech(text: string) {
+    setAudioNotice('');
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'en-US';
       utter.rate = slowMode ? 0.68 : 0.92;
       utter.onend = () => setPlayingId(null);
-      utter.onerror = () => setPlayingId(null);
+      utter.onerror = () => {
+        setPlayingId(null);
+        setAudioNotice('Pronunciation playback interrupted on this device.');
+      };
       window.speechSynthesis.speak(utter);
     } else {
       setPlayingId(null);
+      setAudioNotice('Speech synthesis is unavailable in this browser.');
     }
   }
 
   function handleAddCustom(e: React.FormEvent) {
     e.preventDefault();
     if (!newWeak.trim() || !newStrong.trim()) return;
+    const phrase = newStrong.trim();
     onSaveEntry({
       id: createTimestampId('custom'),
       weak: newWeak.trim(),
-      strong: newStrong.trim(),
+      strong: phrase,
       track: activeTrackId,
-      example: newExample.trim() || `Use "${newStrong.trim()}" cleanly in your next rep.`,
+      example: newExample.trim() || `Use "${phrase}" cleanly in your next rep.`,
       mastered: false,
       custom: true,
     });
     setNewWeak('');
     setNewStrong('');
     setNewExample('');
+    setCustomNotice(`Saved “${phrase}” to your bank.`);
+    setTimeout(() => setCustomNotice(''), 3000);
   }
 
   function renderWordCard(entry: DictionaryEntry) {
@@ -182,23 +191,23 @@ export default function VocabBankSection({
     return (
       <div
         key={entry.id}
-        className="card-taffy bg-white p-5 sm:p-6 flex flex-col justify-between gap-4"
+        className="surface-dualite card-interactive p-5 sm:p-6 flex flex-col justify-between gap-4"
       >
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-[#111111] break-words">
+                <h3 className="font-serif-display text-[24px] leading-none text-[#000000] break-words">
                   {entry.word}
                 </h3>
                 {entry.phonetic && (
-                  <span className="text-[12.5px] font-mono text-[#6f6f6f]">{entry.phonetic}</span>
+                  <span className="text-[12.5px] font-mono text-[#4d5763]">{entry.phonetic}</span>
                 )}
-                <span className="px-2 py-0.5 rounded-full bg-[#f5f5f3] text-[11px] font-medium text-[#6f6f6f]">
+                <span className="px-2 py-0.5 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[11px] font-medium text-[#4d5763]">
                   {entry.partOfSpeech}
                 </span>
               </div>
-              <p className="text-[12px] text-[#9a9a9a] mt-0.5">
+              <p className="text-[12px] text-[#7c8490] mt-1">
                 Replaces: <span className="line-through">{entry.replaces}</span>
               </p>
             </div>
@@ -207,8 +216,10 @@ export default function VocabBankSection({
               type="button"
               onClick={() => onSaveEntry(toVocabItem(entry))}
               aria-label={saved ? 'Remove from saved' : 'Save word'}
-              className={`p-2 rounded-full cursor-pointer shrink-0 ${
-                saved ? 'bg-[#eff6ff] text-[#2563eb]' : 'bg-[#f5f5f3] text-[#6f6f6f] hover:text-[#111111]'
+              className={`p-2 rounded-full border transition-colors cursor-pointer shrink-0 ${
+                saved
+                  ? 'bg-[#eff6ff] border-[#bfdbfe] text-[#1082fe]'
+                  : 'bg-[#fcfcfb] border-[#e6e4df] text-[#4d5763] hover:text-[#000000] hover:border-[#d2cec5]'
               }`}
             >
               {saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -220,54 +231,55 @@ export default function VocabBankSection({
               type="button"
               onClick={() => void handleListenPronunciation(entry)}
               className={`pill-taffy px-3 py-1.5 text-[12px] font-medium cursor-pointer gap-1.5 ${
-                isPlaying ? 'border-[#2563eb] text-[#2563eb] bg-[#eff6ff]' : 'text-[#111111]'
+                isPlaying ? '!border-[#1082fe] text-[#1082fe] !bg-[#eff6ff]' : 'text-[#000000]'
               }`}
             >
-              <Volume2 className="w-3.5 h-3.5 text-[#2563eb]" />
+              <Volume2 className="w-3.5 h-3.5 text-[#1082fe]" />
               {isPlaying ? 'Playing...' : slowMode ? 'Listen slow' : 'Listen'}
             </button>
           </div>
 
-          <p className="text-[14px] text-[#111111] leading-relaxed">{entry.meaning}</p>
+          <p className="text-[14px] text-[#000000] leading-relaxed">{entry.meaning}</p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            <div className="rounded-xl bg-[#fafaf8] px-3 py-2 border border-[#11111108]">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#059669] mb-1">
+            <div className="rounded-[12px] bg-[#fcfcfb] px-3 py-2.5 border border-[#eceae4]">
+              <p className="text-[11px] font-semibold text-[#059669] mb-1">
                 Synonyms
               </p>
-              <p className="text-[12.5px] text-[#4b5563]">
+              <p className="text-[12.5px] text-[#4d5763]">
                 {entry.synonyms.length ? entry.synonyms.join(' · ') : '—'}
               </p>
             </div>
-            <div className="rounded-xl bg-[#fafaf8] px-3 py-2 border border-[#11111108]">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#ea580c] mb-1">
+            <div className="rounded-[12px] bg-[#fcfcfb] px-3 py-2.5 border border-[#eceae4]">
+              <p className="text-[11px] font-semibold text-[#d97706] mb-1">
                 Antonyms
               </p>
-              <p className="text-[12.5px] text-[#4b5563]">
+              <p className="text-[12.5px] text-[#4d5763]">
                 {entry.antonyms.length ? entry.antonyms.join(' · ') : '—'}
               </p>
             </div>
           </div>
 
-          <p className="text-[13px] text-[#6f6f6f] italic leading-relaxed">“{entry.example}”</p>
+          <p className="text-[13px] text-[#4d5763] italic leading-relaxed">“{entry.example}”</p>
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[#11111108]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#eceae4]">
           <button
             type="button"
             onClick={() => handleMarkPracticed(entry)}
-            className={`text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              isPracticed ? 'text-[#059669]' : 'text-[#2563eb] hover:underline'
+            aria-pressed={isPracticed}
+            className={`group text-[12.5px] font-medium inline-flex items-center gap-2 cursor-pointer transition-colors ${
+              isPracticed ? 'text-[#059669]' : 'text-[#4d5763] hover:text-[#000000]'
             }`}
           >
-            <Check className="w-3.5 h-3.5" />
-            {isPracticed ? 'Practiced' : 'Mark practiced'}
+            <PixlCheckbox checked={isPracticed} decorative size="sm" accent="emerald" />
+            <span>{isPracticed ? 'Practiced' : 'Mark practiced'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onPracticeWord(entry.track)}
-            className="text-[12.5px] font-medium text-[#111111] hover:underline cursor-pointer inline-flex items-center gap-1"
+            className="text-[12.5px] font-medium text-[#1082fe] hover:underline cursor-pointer inline-flex items-center gap-1"
           >
             Speak in studio <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -279,63 +291,76 @@ export default function VocabBankSection({
   return (
     <div className="max-w-[960px] mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-        <div className="flex flex-wrap items-center gap-1 p-1.5 rounded-2xl sm:rounded-full bg-white border border-[#1111110d] max-w-full">
+        <div
+          role="tablist"
+          aria-label="Vocabulary view"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white border border-[#e8e6e1] shadow-[0_1px_2px_rgba(0,0,0,0.02)] max-w-full"
+        >
           <button
+            role="tab"
+            aria-selected={subTab === 'daily'}
             type="button"
             onClick={() => setSubTab('daily')}
-            className={`px-4 py-1.5 rounded-full text-[13px] font-medium cursor-pointer inline-flex items-center gap-1.5 ${
-              subTab === 'daily' ? 'bg-[#111111] text-white' : 'text-[#6f6f6f] hover:text-[#111111]'
+            className={`px-4 py-1.5 rounded-full text-[13px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-all ${
+              subTab === 'daily'
+                ? 'bg-[#0a0a0c] text-white'
+                : 'text-[#4d5763] hover:text-[#000000]'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" /> Today’s 5
           </button>
           <button
+            role="tab"
+            aria-selected={subTab === 'saved'}
             type="button"
             onClick={() => setSubTab('saved')}
-            className={`px-4 py-1.5 rounded-full text-[13px] font-medium cursor-pointer ${
-              subTab === 'saved' ? 'bg-[#111111] text-white' : 'text-[#6f6f6f] hover:text-[#111111]'
+            className={`px-4 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-all tabular-nums ${
+              subTab === 'saved'
+                ? 'bg-[#0a0a0c] text-white'
+                : 'text-[#4d5763] hover:text-[#000000]'
             }`}
           >
             Saved ({savedVocab.length})
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            aria-pressed={slowMode}
-            onClick={() => setSlowMode((s) => !s)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold border transition-colors cursor-pointer ${
-              slowMode
-                ? 'bg-[#111111] text-white border-[#111111]'
-                : 'bg-white text-[#111111] border-[#1111111a] hover:border-[#2563eb] hover:text-[#2563eb]'
-            }`}
-          >
-            <Gauge className="w-3.5 h-3.5" />
-            0.7× Slow Audio {slowMode ? '· On' : ''}
-          </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="rounded-full bg-white border border-[#e8e6e1] px-2.5 py-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+            <PixlSwitch
+              checked={slowMode}
+              onChange={setSlowMode}
+              label="0.7× Slow Audio"
+              size="sm"
+            />
+          </div>
 
           {subTab === 'daily' && (
-            <span className="text-[13px] font-medium text-[#6f6f6f]">
-              Today: <strong className="text-[#111111]">{practicedTodayCount} / 5</strong>
+            <span className="text-[13px] font-medium text-[#4d5763] tabular-nums">
+              Today: <strong className="text-[#000000]">{practicedTodayCount} / 5</strong>
             </span>
           )}
         </div>
       </div>
 
+      {audioNotice && (
+        <div className="rounded-[12px] bg-[#fffbeb] border border-[#fde68a] px-4 py-2.5 text-[12.5px] text-[#92400e]">
+          {audioNotice}
+        </div>
+      )}
+
       {subTab === 'daily' && (
-        <div className="space-y-5">
+        <div key="tab-daily" className="pixl-fade-slide space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <p className="text-[14px] text-[#6f6f6f]">
-              Five fresh English words generated for <strong>{dateKey}</strong> — listen to pronunciation and review meanings, synonyms, antonyms & example sentences.
+            <p className="text-[14px] text-[#4d5763]">
+              Five fresh English words generated for <strong className="text-[#000000]">{dateKey}</strong> — listen to pronunciation and review meanings, synonyms, antonyms &amp; example sentences.
             </p>
-            <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#2563eb]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#e6e4df] text-[11.5px] font-medium text-[#1082fe]">
               <Sparkles className="w-3 h-3" />
               {dailyLoading
                 ? 'Loading today’s corpus...'
                 : dailySource === 'live-corpus'
                 ? 'Live English corpus'
-                : 'Daily edition'}
+                : 'Offline daily edition'}
             </span>
           </div>
           {dailyLoading ? (
@@ -343,25 +368,25 @@ export default function VocabBankSection({
               {[0, 1, 2, 3, 4].map((idx) => (
                 <div
                   key={idx}
-                  className="card-taffy bg-white p-5 sm:p-6 space-y-4 animate-pulse"
+                  className="surface-dualite p-5 sm:p-6 space-y-4 animate-pulse"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-2 flex-1">
-                      <div className="h-6 w-36 rounded-lg bg-[#f0f0ec]" />
-                      <div className="h-3.5 w-28 rounded bg-[#f5f5f2]" />
+                      <div className="h-6 w-36 rounded-lg bg-[#eceae4]" />
+                      <div className="h-3.5 w-28 rounded bg-[#f5f4f0]" />
                     </div>
-                    <div className="w-8 h-8 rounded-full bg-[#f5f5f2]" />
+                    <div className="w-8 h-8 rounded-full bg-[#f5f4f0]" />
                   </div>
-                  <div className="h-7 w-24 rounded-full bg-[#f0f0ec]" />
+                  <div className="h-7 w-24 rounded-full bg-[#eceae4]" />
                   <div className="space-y-1.5">
-                    <div className="h-4 w-full rounded bg-[#f5f5f2]" />
-                    <div className="h-4 w-4/5 rounded bg-[#f5f5f2]" />
+                    <div className="h-4 w-full rounded bg-[#f5f4f0]" />
+                    <div className="h-4 w-4/5 rounded bg-[#f5f4f0]" />
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="h-14 rounded-xl bg-[#fafaf8]" />
-                    <div className="h-14 rounded-xl bg-[#fafaf8]" />
+                    <div className="h-14 rounded-xl bg-[#fcfcfb]" />
+                    <div className="h-14 rounded-xl bg-[#fcfcfb]" />
                   </div>
-                  <div className="h-4 w-3/4 rounded bg-[#f5f5f2]" />
+                  <div className="h-4 w-3/4 rounded bg-[#f5f4f0]" />
                 </div>
               ))}
             </div>
@@ -374,38 +399,39 @@ export default function VocabBankSection({
       )}
 
       {subTab === 'saved' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div key="tab-saved" className="pixl-fade-slide grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {savedVocab.length === 0 ? (
-              <div className="sm:col-span-2 bg-white rounded-[26px] border border-[#1111110c] p-10 flex flex-col items-center text-center space-y-3">
-                <div className="w-16 h-16 rounded-2xl bg-[#fafaf8] border border-[#11111108] flex items-center justify-center">
+              <div className="sm:col-span-2 surface-dualite p-10 flex flex-col items-center text-center space-y-3.5">
+                <div className="w-16 h-16 rounded-[18px] bg-[#fcfcfb] border border-[#e8e6e1] flex items-center justify-center">
                   <SparkyyyMascot size={46} mood="idle" />
                 </div>
                 <div className="space-y-1 max-w-[340px]">
-                  <h3 className="text-[16px] font-semibold text-[#111111]">
+                  <h3 className="text-[16px] font-semibold text-[#000000]">
                     Your saved vault is empty
                   </h3>
-                  <p className="text-[13.5px] text-[#6f6f6f] leading-relaxed">
-                    Save words during practice or bookmark picks from <strong>Today’s 5</strong> to build your personal collection.
+                  <p className="text-[13.5px] text-[#4d5763] leading-relaxed">
+                    Save words during practice or bookmark picks from <strong className="text-[#000000]">Today’s 5</strong> to build your personal collection.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSubTab('daily')}
-                  className="btn-taffy-dark !px-5 !py-2 !text-[13px]"
+                  className="btn-brilliant-primary !px-5 !py-2.5 !text-[13px] gap-1.5"
                 >
-                  Explore Today’s 5 <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Explore Today’s 5</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
               savedVocab.map((item) => (
                 <div
                   key={item.id}
-                  className="card-taffy bg-white p-5 flex flex-col justify-between gap-4"
+                  className="surface-dualite card-interactive p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#f5f5f3] text-[11px] font-semibold uppercase text-[#6f6f6f]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[11px] font-medium text-[#4d5763]">
                         {item.track}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -416,51 +442,52 @@ export default function VocabBankSection({
                             speakWithWebSpeech(item.strong);
                           }}
                           aria-label={`Listen to ${item.strong}`}
-                          className="p-1.5 rounded-full bg-[#f5f5f3] text-[#111111] hover:bg-[#eff6ff] cursor-pointer"
+                          className="p-1.5 rounded-full bg-[#fcfcfb] border border-[#e6e4df] text-[#000000] hover:border-[#1082fe] transition-colors cursor-pointer"
                         >
-                          <Volume2 className="w-3.5 h-3.5 text-[#2563eb]" />
+                          <Volume2 className="w-3.5 h-3.5 text-[#1082fe]" />
                         </button>
                         <button
                           type="button"
                           onClick={() => onSaveEntry(item)}
                           aria-label="Remove saved word"
-                          className="p-1.5 rounded-full text-[#2563eb] bg-[#eff6ff] cursor-pointer"
+                          className="p-1.5 rounded-full text-[#1082fe] bg-[#eff6ff] border border-[#bfdbfe] transition-colors cursor-pointer"
                         >
                           <BookmarkCheck className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
-                    <p className="text-[12px] text-[#9a9a9a] line-through">{item.weak}</p>
-                    <p className="text-[18px] font-semibold text-[#111111] break-words">→ {item.strong}</p>
-                    {item.meaning && <p className="text-[13px] text-[#4b5563]">{item.meaning}</p>}
+                    <p className="text-[12px] text-[#7c8490] line-through">{item.weak}</p>
+                    <p className="font-serif-display text-[22px] leading-tight text-[#000000] break-words">→ {item.strong}</p>
+                    {item.meaning && <p className="text-[13px] text-[#4d5763]">{item.meaning}</p>}
                     {item.synonyms?.length ? (
                       <p className="text-[12px] text-[#059669]">
                         <strong>Synonyms:</strong> {item.synonyms.join(', ')}
                       </p>
                     ) : null}
                     {item.antonyms?.length ? (
-                      <p className="text-[12px] text-[#ea580c]">
+                      <p className="text-[12px] text-[#d97706]">
                         <strong>Antonyms:</strong> {item.antonyms.join(', ')}
                       </p>
                     ) : null}
-                    <p className="text-[12.5px] text-[#6f6f6f] italic">{item.example}</p>
+                    <p className="text-[12.5px] text-[#4d5763] italic">{item.example}</p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-[#11111108]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#eceae4]">
                     <button
                       type="button"
                       onClick={() => onToggleMastered(item.id)}
-                      className={`text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                        item.mastered ? 'text-[#059669]' : 'text-[#6f6f6f] hover:text-[#111111]'
+                      aria-pressed={Boolean(item.mastered)}
+                      className={`group text-[12px] font-medium inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                        item.mastered ? 'text-[#059669]' : 'text-[#4d5763] hover:text-[#000000]'
                       }`}
                     >
-                      <Check className="w-3.5 h-3.5" />
-                      {item.mastered ? 'Mastered' : 'Mark mastered'}
+                      <PixlCheckbox checked={Boolean(item.mastered)} decorative size="sm" accent="emerald" />
+                      <span>{item.mastered ? 'Mastered' : 'Mark mastered'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onPracticeWord(item.track)}
-                      className="text-[12px] font-medium text-[#111111] hover:underline cursor-pointer inline-flex items-center gap-1"
+                      className="text-[12px] font-medium text-[#1082fe] hover:underline cursor-pointer inline-flex items-center gap-1"
                     >
                       Drill <ArrowRight className="w-3 h-3" />
                     </button>
@@ -472,35 +499,58 @@ export default function VocabBankSection({
 
           <form
             onSubmit={handleAddCustom}
-            className="lg:col-span-4 bg-white rounded-[24px] border border-[#1111110d] p-6 space-y-3.5"
+            className="lg:col-span-4 lg:sticky lg:top-24 surface-dualite p-6 space-y-3.5"
           >
-            <h3 className="text-[16px] font-semibold text-[#111111]">Add custom upgrade</h3>
-            <input
-              type="text"
-              required
-              maxLength={120}
-              value={newWeak}
-              onChange={(e) => setNewWeak(e.target.value)}
-              placeholder='Weak phrase (e.g. "very important")'
-              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
-            />
-            <input
-              type="text"
-              required
-              maxLength={120}
-              value={newStrong}
-              onChange={(e) => setNewStrong(e.target.value)}
-              placeholder='Sharp word (e.g. "pivotal")'
-              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
-            />
-            <textarea
-              rows={2}
-              maxLength={280}
-              value={newExample}
-              onChange={(e) => setNewExample(e.target.value)}
-              placeholder="Optional spoken sentence..."
-              className="w-full rounded-xl bg-[#fafaf8] border border-[#11111114] px-3.5 py-2.5 text-[13.5px] focus-visible:outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/20"
-            />
+            <h3 className="text-[16px] font-semibold text-[#000000]">Add custom upgrade</h3>
+            <div>
+              <label htmlFor="vocab-weak" className="block text-[11.5px] font-medium text-[#4d5763] mb-1">
+                Weak phrase
+              </label>
+              <input
+                id="vocab-weak"
+                type="text"
+                required
+                maxLength={120}
+                value={newWeak}
+                onChange={(e) => setNewWeak(e.target.value)}
+                placeholder='Weak phrase (e.g. "very important")'
+                className="w-full rounded-[12px] bg-[#fcfcfb] border border-[#e8e6e1] px-3.5 py-2.5 text-[13.5px] text-[#000000] placeholder:text-[#7c8490] focus-visible:outline-none focus-visible:bg-white focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/20 transition-all"
+              />
+            </div>
+            <div>
+              <label htmlFor="vocab-strong" className="block text-[11.5px] font-medium text-[#4d5763] mb-1">
+                Sharp upgrade
+              </label>
+              <input
+                id="vocab-strong"
+                type="text"
+                required
+                maxLength={120}
+                value={newStrong}
+                onChange={(e) => setNewStrong(e.target.value)}
+                placeholder='Sharp word (e.g. "pivotal")'
+                className="w-full rounded-[12px] bg-[#fcfcfb] border border-[#e8e6e1] px-3.5 py-2.5 text-[13.5px] text-[#000000] placeholder:text-[#7c8490] focus-visible:outline-none focus-visible:bg-white focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/20 transition-all"
+              />
+            </div>
+            <div>
+              <label htmlFor="vocab-example" className="block text-[11.5px] font-medium text-[#4d5763] mb-1">
+                Spoken example (optional)
+              </label>
+              <textarea
+                id="vocab-example"
+                rows={2}
+                maxLength={280}
+                value={newExample}
+                onChange={(e) => setNewExample(e.target.value)}
+                placeholder="Optional spoken sentence..."
+                className="w-full rounded-[12px] bg-[#fcfcfb] border border-[#e8e6e1] px-3.5 py-2.5 text-[13.5px] text-[#000000] placeholder:text-[#7c8490] focus-visible:outline-none focus-visible:bg-white focus-visible:border-[#1082fe] focus-visible:ring-2 focus-visible:ring-[#1082fe]/20 transition-all"
+              />
+            </div>
+            {customNotice && (
+              <p className="pixl-fade-slide text-[12px] font-medium text-[#059669]">
+                {customNotice}
+              </p>
+            )}
             <button type="submit" className="btn-taffy-dark w-full !py-2.5 !text-[13.5px]">
               <Plus className="w-4 h-4" /> Save custom phrase
             </button>

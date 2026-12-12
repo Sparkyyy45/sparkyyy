@@ -26,7 +26,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sparkyyy.app').re
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#fafaf8',
+  themeColor: '#fcfcfb',
 };
 
 export const metadata: Metadata = {
@@ -60,10 +60,10 @@ export default function RootLayout({
       lang="en"
       className={`${dmSans.variable} ${bricolage.variable} ${instrumentSerif.variable}`}
     >
-      <body className="bg-[#fafaf8] text-[#111111] antialiased">
+      <body className="bg-[#fcfcfb] text-[#000000] antialiased">
         <a
           href="#main-content"
-          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-[100] focus-visible:rounded-full focus-visible:bg-[#111111] focus-visible:px-4 focus-visible:py-2 focus-visible:text-[13px] focus-visible:font-medium focus-visible:text-white focus-visible:shadow-lg"
+          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-[100] focus-visible:rounded-full focus-visible:bg-[#0a0a0c] focus-visible:px-4 focus-visible:py-2 focus-visible:text-[13px] focus-visible:font-medium focus-visible:text-white focus-visible:shadow-lg"
         >
           Skip to main content
         </a>

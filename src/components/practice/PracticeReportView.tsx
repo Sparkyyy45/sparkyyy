@@ -106,13 +106,13 @@ type TranscriptFilter = 'all' | 'fillers' | 'hedges';
 
 function getScoreTone(score: number | null): { bar: string; badge: string; label: string } {
   if (score === null) {
-    return { bar: 'bg-[#e5e5e0]', badge: 'bg-[#f5f5f3] text-[#6f6f6f]', label: 'Pending' };
+    return { bar: 'bg-[#eceae4]', badge: 'bg-[#f5f4f0] text-[#4d5763]', label: 'Pending' };
   }
   if (score >= 82) {
-    return { bar: 'bg-[#10b981]', badge: 'bg-[#e1f0e7] text-[#047857]', label: 'Executive' };
+    return { bar: 'bg-[#10b981]', badge: 'bg-[#edf7f1] text-[#047857]', label: 'Executive' };
   }
   if (score >= 65) {
-    return { bar: 'bg-[#2563eb]', badge: 'bg-[#eff6ff] text-[#1d4ed8]', label: 'Strong' };
+    return { bar: 'bg-[#1082fe]', badge: 'bg-[#eff6ff] text-[#1082fe]', label: 'Strong' };
   }
   if (score >= 45) {
     return { bar: 'bg-[#f59e0b]', badge: 'bg-[#fef3c7] text-[#92400e]', label: 'Developing' };
@@ -245,7 +245,7 @@ export default function PracticeReportView({
         report.scoreReasons?.articulation ||
         'Evaluates phrasing precision, sentence completion, and filler control.',
       icon: MessageSquareText,
-      iconColor: 'text-[#2563eb]',
+      iconColor: 'text-[#1082fe]',
     },
     {
       label: 'Persuasion & Impact',
@@ -281,7 +281,7 @@ export default function PracticeReportView({
               report.scoreReasons?.adaptability ||
               `Defended Sparkyyy’s follow-up on “${report.followUpExchange.quotedClaim}”.`,
             icon: RefreshCw,
-            iconColor: 'text-[#2563eb]',
+            iconColor: 'text-[#1082fe]',
           },
         ]
       : []),
@@ -419,7 +419,7 @@ export default function PracticeReportView({
 
       {/* Missing Key / Analysis Error / Incomplete Audio Alert */}
       {(report.keyMissingError || report.analysisError || report.incomplete) && (
-        <div className="rounded-[24px] bg-[#fffbeb] border border-[#fde68a] p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-[18px] bg-[#fffbeb] border border-[#fde68a] p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-[#d97706] shrink-0 mt-0.5" />
             <div>
@@ -440,9 +440,9 @@ export default function PracticeReportView({
               <button
                 type="button"
                 onClick={onOpenGroqModal}
-                className="pill-taffy px-4 py-2 text-[13px] font-semibold text-[#111111] hover:bg-white gap-1.5 cursor-pointer shrink-0"
+                className="pill-taffy px-4 py-2 text-[13px] font-semibold text-[#000000] gap-1.5 cursor-pointer shrink-0"
               >
-                <KeyRound className="w-3.5 h-3.5 text-[#2563eb]" /> Add Groq Key
+                <KeyRound className="w-3.5 h-3.5 text-[#1082fe]" /> Add Groq Key
               </button>
             )}
             {onRetryAnalysis && (canAnalyzeNow || report.analysisError) && (
@@ -478,7 +478,7 @@ export default function PracticeReportView({
 
       {/* TAB 1: SCORECARD (Per-metric rows with 1-line specific AI reasons) */}
       {activeTab === 'scorecard' && (
-        <div className="space-y-5">
+        <div key="tab-scorecard" className="pixl-fade-slide space-y-5">
           <div className="surface-dualite divide-y divide-[#eceae4]">
             {scorecardRows.map((row) => {
               const Icon = row.icon;
@@ -567,7 +567,7 @@ export default function PracticeReportView({
 
       {/* TAB 2: TRANSCRIPT & FILLERS */}
       {activeTab === 'transcript' && (
-        <div className="surface-dualite p-6 space-y-4">
+        <div key="tab-transcript" className="pixl-fade-slide surface-dualite p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {(
@@ -622,25 +622,27 @@ export default function PracticeReportView({
 
           <div className="rounded-[16px] bg-[#fcfcfb] border border-[#eceae4] p-5 min-h-[120px]">
             {annotatedWords.length > 0 ? (
-              <p className="text-[15px] leading-[1.85] flex flex-wrap gap-x-1.5 gap-y-1">
-                {annotatedWords.map((item) => {
+              <p className="text-[15px] leading-[1.9] text-[#000000]">
+                {annotatedWords.map((item, idx) => {
                   const showFiller =
                     item.isFiller && (transcriptFilter === 'all' || transcriptFilter === 'fillers');
                   const showHedge =
                     item.isHedge && (transcriptFilter === 'all' || transcriptFilter === 'hedges');
                   return (
-                    <span
-                      key={item.id}
-                      className={
-                        showFiller
-                          ? 'px-1.5 py-0.5 rounded bg-[#fee2e2] text-[#991b1b] font-semibold'
-                          : showHedge
-                          ? 'px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#92400e] font-medium'
-                          : 'text-[#000000]'
-                      }
-                    >
-                      {item.word}
-                    </span>
+                    <React.Fragment key={item.id}>
+                      {idx > 0 ? ' ' : ''}
+                      <span
+                        className={
+                          showFiller
+                            ? 'px-1.5 py-0.5 rounded bg-[#fee2e2] text-[#991b1b] font-semibold'
+                            : showHedge
+                            ? 'px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#92400e] font-medium'
+                            : 'text-[#000000]'
+                        }
+                      >
+                        {item.word}
+                      </span>
+                    </React.Fragment>
                   );
                 })}
               </p>
@@ -655,7 +657,7 @@ export default function PracticeReportView({
 
       {/* TAB 3: REWRITE & VOCAB */}
       {activeTab === 'rewrite' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div key="tab-rewrite" className="pixl-fade-slide grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className={`${report.vocabUpgrades.length > 0 || report.mediaPick ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-5`}>
             {report.confidentRewrite ? (
               <div className="surface-dualite p-6 space-y-4">
@@ -836,7 +838,7 @@ export default function PracticeReportView({
 
       {/* TAB 4: DELIVERY & SENSORS */}
       {activeTab === 'delivery' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div key="tab-delivery" className="pixl-fade-slide grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="surface-dualite !rounded-[16px] p-5 space-y-2">
             <p className="text-[12px] text-[#4d5763] flex items-center gap-1.5">
               <Eye className="w-4 h-4 text-[#1082fe]" /> Eye Contact

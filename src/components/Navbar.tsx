@@ -29,6 +29,15 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
+
+  useEffect(() => {
     let active = true;
 
     async function checkSession() {
@@ -74,46 +83,46 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
+      className={`sticky top-0 z-50 w-full transition-all duration-200 ${
         scrolled || mobileOpen
-          ? 'bg-[#fafaf8]/90 backdrop-blur-xl border-b border-[#1111110a]'
-          : 'bg-transparent'
+          ? 'bg-[#fcfcfb]/92 backdrop-blur-xl border-b border-[#eceae4]'
+          : 'bg-transparent border-b border-transparent'
       }`}
     >
-      <div className="max-w-[1280px] mx-auto h-[72px] sm:h-[84px] px-4 sm:px-5 md:px-10 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-[1280px] mx-auto h-[68px] sm:h-[78px] px-4 sm:px-6 md:px-10 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Mascot + Brand Wordmark */}
         <Link href="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <SparkyyyMascot size={30} animate={false} />
-          <span className="font-brand text-[20px] sm:text-[23px] font-extrabold tracking-[-0.04em] leading-none text-[#111111]">
+          <span className="font-brand text-[20px] sm:text-[22px] font-extrabold tracking-[-0.04em] leading-none text-[#000000]">
             sparkyyy
           </span>
         </Link>
 
-        {/* Center: Taffy #f1f1f1 floating nav capsule */}
+        {/* Center: Architectural Floating Rail */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f1f1f1]/90 backdrop-blur-md border border-[#1111110a] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+          className="hidden lg:flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#e8e6e1] shadow-[0_1px_2px_rgba(0,0,0,0.025)]"
         >
           {navLinks.map(({ label, href }) => (
             <a
               key={label}
               href={href}
-              className="px-4 py-1.5 rounded-full text-[13.5px] font-medium text-[#4b5563] hover:text-[#111111] hover:bg-white transition-all whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-full text-[13.5px] font-medium text-[#4d5763] hover:text-[#000000] hover:bg-[#f5f4f0] transition-colors whitespace-nowrap"
             >
               {label}
             </a>
           ))}
         </nav>
 
-        {/* Right: Auth state + Taffy dark pill CTA + mobile menu toggle */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Right: Auth state + Unified CTA + mobile menu toggle */}
+        <div className="flex items-center gap-2 shrink-0">
           {userName ? (
             <>
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="hidden sm:inline-flex px-3.5 py-2 text-[13.5px] font-medium text-[#6f6f6f] hover:text-[#111111] transition-colors whitespace-nowrap cursor-pointer"
+                className="hidden sm:inline-flex px-3.5 py-2 text-[13.5px] font-medium text-[#4d5763] hover:text-[#000000] transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
               >
                 {loggingOut ? 'Signing out...' : 'Sign out'}
               </button>
@@ -128,13 +137,13 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
-                className="hidden sm:inline-flex px-3.5 py-2 text-[13.5px] font-medium text-[#6f6f6f] hover:text-[#111111] transition-colors whitespace-nowrap"
+                className="hidden sm:inline-flex px-3.5 py-2 text-[13.5px] font-medium text-[#4d5763] hover:text-[#000000] transition-colors whitespace-nowrap"
               >
                 Sign in
               </Link>
               <Link
                 href="/signup"
-                className="btn-taffy-dark !px-5 !py-2.5 !text-[13.5px]"
+                className="btn-brilliant-primary !px-3.5 sm:!px-5 !py-2 sm:!py-2.5 !text-[12.5px] sm:!text-[13.5px]"
               >
                 Start practicing
               </Link>
@@ -145,7 +154,7 @@ export default function Navbar() {
             onClick={() => setMobileOpen((o) => !o)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="lg:hidden w-10 h-10 rounded-full bg-[#f1f1f1] border border-[#11111110] flex items-center justify-center text-[#111111] cursor-pointer"
+            className="lg:hidden w-9 h-9 rounded-full bg-white border border-[#e8e6e1] flex items-center justify-center text-[#000000] hover:bg-[#f5f4f0] transition-colors cursor-pointer"
           >
             {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
@@ -154,31 +163,33 @@ export default function Navbar() {
 
       {/* Mobile Dropdown Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden px-5 pb-5 pt-2 bg-[#fafaf8]/95 backdrop-blur-xl border-b border-[#1111110d]">
-          <div className="flex flex-col gap-1.5">
+        <div className="lg:hidden pixl-fade-slide px-4 pb-5 pt-2 bg-[#fcfcfb]/98 backdrop-blur-xl border-b border-[#eceae4]">
+          <div className="flex flex-col gap-1">
             {navLinks.map(({ label, href }) => (
               <a
                 key={label}
                 href={href}
                 onClick={() => setMobileOpen(false)}
-                className="px-4 py-2.5 rounded-2xl text-[15px] font-medium text-[#111111] hover:bg-[#f1f1f1]"
+                className="px-4 py-2.5 rounded-xl text-[14.5px] font-medium text-[#000000] hover:bg-[#f5f4f0] transition-colors"
               >
                 {label}
               </a>
             ))}
+            <div className="my-1 border-t border-[#eceae4]" />
             {userName ? (
               <button
                 type="button"
                 onClick={handleLogout}
-                className="text-left px-4 py-2.5 rounded-2xl text-[15px] font-medium text-[#6f6f6f] hover:bg-[#f1f1f1] cursor-pointer"
+                disabled={loggingOut}
+                className="text-left px-4 py-2.5 rounded-xl text-[14.5px] font-medium text-[#4d5763] hover:bg-[#f5f4f0] hover:text-[#000000] transition-colors cursor-pointer disabled:opacity-50"
               >
-                Sign out
+                {loggingOut ? 'Signing out...' : 'Sign out'}
               </button>
             ) : (
               <Link
                 href="/login"
                 onClick={() => setMobileOpen(false)}
-                className="px-4 py-2.5 rounded-2xl text-[15px] font-medium text-[#6f6f6f] hover:bg-[#f1f1f1]"
+                className="px-4 py-2.5 rounded-xl text-[14.5px] font-medium text-[#4d5763] hover:bg-[#f5f4f0] hover:text-[#000000] transition-colors"
               >
                 Sign in
               </Link>
